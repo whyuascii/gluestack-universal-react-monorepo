@@ -55,7 +55,7 @@
     "@app/database": "workspace:*",
     "@novu/api": "^2.0.0",
     "@novu/framework": "^2.9.0",
-    "@orpc/client": "^1.5.0",
+    "@orpc/client": "^1.13.6",
     "@orpc/contract": "^1.5.0",
     "@orpc/openapi-client": "^1.5.0",
     "@orpc/tanstack-query": "^1.5.0",
