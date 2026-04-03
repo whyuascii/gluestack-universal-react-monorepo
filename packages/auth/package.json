@@ -55,7 +55,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "better-auth": "^1.1.11",
+    "better-auth": "^1.4.9",
     "@app/database": "workspace:*",
     "@app/mailer": "workspace:*",
     "zod": "^4.1.3"
