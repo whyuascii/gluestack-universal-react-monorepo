@@ -53,7 +53,7 @@
   "dependencies": {
     "@app/core-contract": "workspace:*",
     "@app/database": "workspace:*",
-    "@novu/api": "^2.0.0",
+    "@novu/api": "^3.15.0",
     "@novu/framework": "^2.9.0",
     "@orpc/client": "^1.5.0",
     "@orpc/contract": "^1.5.0",
