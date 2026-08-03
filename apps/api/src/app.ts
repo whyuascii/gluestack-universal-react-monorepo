@@ -6,7 +6,7 @@ import { getCache, cacheKeys } from "./lib/cache";
 import { createContextFromRequest, handleError } from "./lib/errors";
 import { generateOpenAPISpec } from "./lib/openapi";
 import plugins from "./plugins";
-import attachRoutes from "./routes";
+import attachRoutes from "./routes/fastify-handlers";
 import { getLoggerConfig } from "./utils/logging-handling";
 
 export const build = async (options = {}) => {
