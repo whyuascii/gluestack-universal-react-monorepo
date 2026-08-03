@@ -13,7 +13,7 @@ import { notificationStream } from "../lib/notification-stream";
 
 type TestResult = { success: boolean; message?: string; id?: string };
 
-export class DashboardActions {
+export class DashboardService {
   static async getStats(context: AuthContext) {
     const currentUser = context.user;
 

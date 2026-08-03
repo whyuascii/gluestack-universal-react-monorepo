@@ -47,7 +47,7 @@ interface RemovePushTokenInput {
   platform: "ios" | "android" | "web";
 }
 
-export class NotificationActions {
+export class NotificationService {
   /**
    * Get paginated inbox for the current user
    */

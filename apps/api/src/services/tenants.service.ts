@@ -13,7 +13,7 @@ interface SendInvitesInput {
   emails: string[];
 }
 
-export class TenantActions {
+export class TenantService {
   static async create(input: CreateTenantInput, context: AuthContext) {
     const currentUser = context.user;
 

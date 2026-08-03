@@ -19,7 +19,7 @@ import type {
   UpdateLanguagePreferenceInput,
 } from "@app/core-contract";
 
-export class SettingsActions {
+export class SettingsService {
   // ============================================================================
   // Language Preference (user-scoped)
   // ============================================================================

@@ -4,14 +4,14 @@
  * Admin-only endpoints for platform management.
  * Requires admin auth + role-based access.
  */
-import { AdminMetricsActions } from "../../actions/admin-metrics";
-import * as adminIdentity from "../../actions/admin-identity";
-import * as adminAudit from "../../actions/admin-audit";
-import * as adminTenants from "../../actions/admin-tenants";
-import * as adminUsers from "../../actions/admin-users";
-import * as adminFlags from "../../actions/admin-flags";
-import * as adminImpersonation from "../../actions/admin-impersonation";
-import * as adminDebug from "../../actions/admin-debug";
+import { AdminMetricsService } from "../../services/admin-metrics.service";
+import * as adminIdentity from "../../services/admin-identity.service";
+import * as adminAudit from "../../services/admin-audit.service";
+import * as adminTenants from "../../services/admin-tenants.service";
+import * as adminUsers from "../../services/admin-users.service";
+import * as adminFlags from "../../services/admin-flags.service";
+import * as adminImpersonation from "../../services/admin-impersonation.service";
+import * as adminDebug from "../../services/admin-debug.service";
 import {
   adminAuthMiddleware,
   requireReadOnly,
@@ -20,7 +20,7 @@ import {
 } from "../../middleware";
 import { os } from "../_implementer";
 
-const adminActions = new AdminMetricsActions();
+const adminActions = new AdminMetricsService();
 
 // =============================================================================
 // Middleware Chains

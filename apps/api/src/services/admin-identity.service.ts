@@ -7,7 +7,7 @@
 import { db, user, verification, eq, desc, isNotNull, and, gt } from "@app/database";
 import type { AdminUserResponse, AdminRoleResponse, AdminMeResponse } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 import { sendEmail } from "@app/mailer";
 import { adminInviteEmail } from "@app/mailer/templates";
 import { render } from "@react-email/components";

@@ -20,7 +20,7 @@ import {
 } from "@app/database";
 import type { AdminTenantResponse, AdminTenantDetail } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 
 // =============================================================================
 // LIST TENANTS

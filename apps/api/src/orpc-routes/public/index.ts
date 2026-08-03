@@ -7,9 +7,9 @@ import { db, user, eq } from "@app/database";
 import { scrubEvent, eventRequiresAuth } from "@app/analytics/server";
 import { trackServerEvent } from "@app/analytics/server";
 import { ORPCError } from "@orpc/server";
-import { HealthActions } from "../../actions/health";
-import { WaitlistActions } from "../../actions/waitlist";
-import * as adminIdentity from "../../actions/admin-identity";
+import { HealthService } from "../../services/health.service";
+import { WaitlistService } from "../../services/waitlist.service";
+import * as adminIdentity from "../../services/admin-identity.service";
 import { optionalAuthMiddleware } from "../../middleware";
 import { os } from "../_implementer";
 
@@ -18,7 +18,7 @@ import { os } from "../_implementer";
 // =============================================================================
 
 const healthCheck = os.public.health.check.handler(async () => {
-  return HealthActions.check();
+  return HealthService.check();
 });
 
 // =============================================================================
@@ -26,7 +26,7 @@ const healthCheck = os.public.health.check.handler(async () => {
 // =============================================================================
 
 const waitlistSignup = os.public.waitlist.signup.handler(async ({ input }) => {
-  return WaitlistActions.signup(input);
+  return WaitlistService.signup(input);
 });
 
 // =============================================================================

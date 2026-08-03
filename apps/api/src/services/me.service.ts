@@ -11,7 +11,7 @@ interface SwitchTenantInput {
   tenantId: string;
 }
 
-export class MeActions {
+export class MeService {
   static async get(input: GetMeInput | undefined, context: AuthContext) {
     const { user, session } = context;
 

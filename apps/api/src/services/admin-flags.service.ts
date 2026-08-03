@@ -20,7 +20,7 @@ import {
 } from "@app/database";
 import type { AdminFlagResponse } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 
 type FlagTargetType = "user" | "tenant";
 type FlagType = "at_risk" | "vip" | "do_not_contact" | "under_review" | "beta_tester" | "custom";

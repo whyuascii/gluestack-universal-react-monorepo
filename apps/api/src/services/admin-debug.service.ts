@@ -6,7 +6,7 @@
 import { db, sql } from "@app/database";
 import type { WebhookEvent, WebhookEventDetail, SystemStatus } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 
 // =============================================================================
 // TYPES

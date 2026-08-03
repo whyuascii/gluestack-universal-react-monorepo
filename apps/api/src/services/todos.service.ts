@@ -37,7 +37,7 @@ interface ToggleTodoInput {
   id: string;
 }
 
-export class TodoActions {
+export class TodoService {
   /**
    * List all todos for the authenticated user
    */

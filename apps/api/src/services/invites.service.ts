@@ -11,7 +11,7 @@ interface AcceptInput {
   token: string;
 }
 
-export class InviteActions {
+export class InviteService {
   static async getDetails(input: GetDetailsInput) {
     const invite = await db.query.tenantInvites.findFirst({
       where: and(eq(tenantInvites.token, input.token), eq(tenantInvites.status, "pending")),

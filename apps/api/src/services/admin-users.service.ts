@@ -23,7 +23,7 @@ import {
 } from "@app/database";
 import type { AdminCustomerUser, AdminUserDetail } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 
 // =============================================================================
 // HELPER FUNCTIONS

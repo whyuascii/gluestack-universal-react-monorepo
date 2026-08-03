@@ -7,7 +7,7 @@ interface SignupInput {
   name?: string;
 }
 
-export class WaitlistActions {
+export class WaitlistService {
   static async signup(input: SignupInput) {
     const normalizedEmail = input.email.toLowerCase().trim();
     const name = input.name?.trim() || "there";

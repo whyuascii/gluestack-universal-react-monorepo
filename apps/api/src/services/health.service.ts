@@ -1,4 +1,4 @@
-export class HealthActions {
+export class HealthService {
   static async check() {
     return {
       status: "ok" as const,

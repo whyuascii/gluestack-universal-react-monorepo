@@ -13,13 +13,13 @@ import {
 } from "@app/subscriptions/server";
 
 // Actions
-import { MeActions } from "../../actions/me";
-import { SettingsActions } from "../../actions/settings";
-import { TenantActions } from "../../actions/tenants";
-import { InviteActions } from "../../actions/invites";
-import { TodoActions } from "../../actions/todos";
-import { DashboardActions } from "../../actions/dashboard";
-import { NotificationActions } from "../../actions/notifications";
+import { MeService } from "../../services/me.service";
+import { SettingsService } from "../../services/settings.service";
+import { TenantService } from "../../services/tenants.service";
+import { InviteService } from "../../services/invites.service";
+import { TodoService } from "../../services/todos.service";
+import { DashboardService } from "../../services/dashboard.service";
+import { NotificationService } from "../../services/notifications.service";
 
 // Middleware
 import { authMiddleware, tenantMiddleware, createRBACMiddleware } from "../../middleware";
@@ -34,13 +34,13 @@ import { os } from "../_implementer";
 // =============================================================================
 
 const meGet = os.private.user.me.get.use(authMiddleware).handler(async ({ input, context }) => {
-  return MeActions.get(input, context);
+  return MeService.get(input, context);
 });
 
 const meSwitchTenant = os.private.user.me.switchTenant
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return MeActions.switchTenant(input, context);
+    return MeService.switchTenant(input, context);
   });
 
 // =============================================================================
@@ -50,26 +50,26 @@ const meSwitchTenant = os.private.user.me.switchTenant
 const settingsUpdateLanguagePreference = os.private.user.settings.updateLanguagePreference
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return SettingsActions.updateLanguagePreference(input, context);
+    return SettingsService.updateLanguagePreference(input, context);
   });
 
 const settingsGetNotificationPreferences = os.private.user.settings.getNotificationPreferences
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return SettingsActions.getNotificationPreferences(context);
+    return SettingsService.getNotificationPreferences(context);
   });
 
 const settingsUpdateNotificationPreferences = os.private.user.settings.updateNotificationPreferences
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return SettingsActions.updateNotificationPreferences(input, context);
+    return SettingsService.updateNotificationPreferences(input, context);
   });
 
 const settingsGetMembers = os.private.user.settings.getMembers
   .use(authMiddleware)
   .use(tenantMiddleware)
   .handler(async ({ context }) => {
-    return SettingsActions.getMembers(context);
+    return SettingsService.getMembers(context);
   });
 
 const settingsUpdateMemberRole = os.private.user.settings.updateMemberRole
@@ -77,7 +77,7 @@ const settingsUpdateMemberRole = os.private.user.settings.updateMemberRole
   .use(tenantMiddleware)
   .use(createRBACMiddleware("member", "update"))
   .handler(async ({ input, context }) => {
-    return SettingsActions.updateMemberRole(input, context);
+    return SettingsService.updateMemberRole(input, context);
   });
 
 const settingsRemoveMember = os.private.user.settings.removeMember
@@ -85,7 +85,7 @@ const settingsRemoveMember = os.private.user.settings.removeMember
   .use(tenantMiddleware)
   .use(createRBACMiddleware("member", "delete"))
   .handler(async ({ input, context }) => {
-    return SettingsActions.removeMember(input, context);
+    return SettingsService.removeMember(input, context);
   });
 
 const settingsUpdateTenant = os.private.user.settings.updateTenant
@@ -93,14 +93,14 @@ const settingsUpdateTenant = os.private.user.settings.updateTenant
   .use(tenantMiddleware)
   .use(createRBACMiddleware("tenant", "update"))
   .handler(async ({ input, context }) => {
-    return SettingsActions.updateTenant(input, context);
+    return SettingsService.updateTenant(input, context);
   });
 
 const settingsLeaveGroup = os.private.user.settings.leaveGroup
   .use(authMiddleware)
   .use(tenantMiddleware)
   .handler(async ({ context }) => {
-    return SettingsActions.leaveGroup(context);
+    return SettingsService.leaveGroup(context);
   });
 
 // =============================================================================
@@ -162,7 +162,7 @@ const analyticsAlias = os.private.user.analytics.alias
 const tenantsCreate = os.private.workspace.tenants.create
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TenantActions.create(input, context);
+    return TenantService.create(input, context);
   });
 
 const tenantsSendInvites = os.private.workspace.tenants.sendInvites
@@ -170,7 +170,7 @@ const tenantsSendInvites = os.private.workspace.tenants.sendInvites
   .use(tenantMiddleware)
   .use(createRBACMiddleware("invite", "create"))
   .handler(async ({ input, context }) => {
-    return TenantActions.sendInvites(input, context);
+    return TenantService.sendInvites(input, context);
   });
 
 // =============================================================================
@@ -178,13 +178,13 @@ const tenantsSendInvites = os.private.workspace.tenants.sendInvites
 // =============================================================================
 
 const invitesGetDetails = os.private.workspace.invites.getDetails.handler(async ({ input }) => {
-  return InviteActions.getDetails(input);
+  return InviteService.getDetails(input);
 });
 
 const invitesAccept = os.private.workspace.invites.accept
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return InviteActions.accept(input, context);
+    return InviteService.accept(input, context);
   });
 
 // =============================================================================
@@ -194,37 +194,37 @@ const invitesAccept = os.private.workspace.invites.accept
 const todosList = os.private.features.todos.list
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return TodoActions.list(context);
+    return TodoService.list(context);
   });
 
 const todosGet = os.private.features.todos.get
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TodoActions.get(input, context);
+    return TodoService.get(input, context);
   });
 
 const todosCreate = os.private.features.todos.create
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TodoActions.create(input, context);
+    return TodoService.create(input, context);
   });
 
 const todosUpdate = os.private.features.todos.update
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TodoActions.update(input, context);
+    return TodoService.update(input, context);
   });
 
 const todosDelete = os.private.features.todos.delete
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TodoActions.delete(input, context);
+    return TodoService.delete(input, context);
   });
 
 const todosToggle = os.private.features.todos.toggle
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return TodoActions.toggle(input, context);
+    return TodoService.toggle(input, context);
   });
 
 // =============================================================================
@@ -235,37 +235,37 @@ const dashboardGetStats = os.private.features.dashboard.getStats
   .use(authMiddleware)
   .use(tenantMiddleware)
   .handler(async ({ context }) => {
-    return DashboardActions.getStats(context);
+    return DashboardService.getStats(context);
   });
 
 const dashboardGetIntegrationStatus = os.private.features.dashboard.getIntegrationStatus
   .use(authMiddleware)
   .handler(async () => {
-    return DashboardActions.getIntegrationStatus();
+    return DashboardService.getIntegrationStatus();
   });
 
 const dashboardSendTestEmail = os.private.features.dashboard.sendTestEmail
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return DashboardActions.sendTestEmail(context);
+    return DashboardService.sendTestEmail(context);
   });
 
 const dashboardSendTestNotification = os.private.features.dashboard.sendTestNotification
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return DashboardActions.sendTestNotification(context);
+    return DashboardService.sendTestNotification(context);
   });
 
 const dashboardTrackTestEvent = os.private.features.dashboard.trackTestEvent
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return DashboardActions.trackTestEvent(context);
+    return DashboardService.trackTestEvent(context);
   });
 
 const dashboardTestSubscription = os.private.features.dashboard.testSubscription
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return DashboardActions.testSubscription(context);
+    return DashboardService.testSubscription(context);
   });
 
 // =============================================================================
@@ -275,55 +275,55 @@ const dashboardTestSubscription = os.private.features.dashboard.testSubscription
 const notificationsInbox = os.private.notifications.inbox
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return NotificationActions.getInbox(input || {}, context);
+    return NotificationService.getInbox(input || {}, context);
   });
 
 const notificationsUnreadCount = os.private.notifications.unreadCount
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return NotificationActions.getUnreadCount(context);
+    return NotificationService.getUnreadCount(context);
   });
 
 const notificationsMarkAsRead = os.private.notifications.markAsRead
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return NotificationActions.markAsRead(input, context);
+    return NotificationService.markAsRead(input, context);
   });
 
 const notificationsMarkAllAsRead = os.private.notifications.markAllAsRead
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return NotificationActions.markAllAsRead(context);
+    return NotificationService.markAllAsRead(context);
   });
 
 const notificationsArchive = os.private.notifications.archive
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return NotificationActions.archive(input, context);
+    return NotificationService.archive(input, context);
   });
 
 const notificationsSendTestNotification = os.private.notifications.sendTestNotification
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return NotificationActions.sendTestNotification(context);
+    return NotificationService.sendTestNotification(context);
   });
 
 const notificationsRegisterPushToken = os.private.notifications.registerPushToken
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return NotificationActions.registerPushToken(input, context);
+    return NotificationService.registerPushToken(input, context);
   });
 
 const notificationsRemovePushToken = os.private.notifications.removePushToken
   .use(authMiddleware)
   .handler(async ({ input, context }) => {
-    return NotificationActions.removePushToken(input, context);
+    return NotificationService.removePushToken(input, context);
   });
 
 const notificationsGetProviderConfig = os.private.notifications.getProviderConfig
   .use(authMiddleware)
   .handler(async ({ context }) => {
-    return NotificationActions.getProviderConfig(context);
+    return NotificationService.getProviderConfig(context);
   });
 
 // =============================================================================

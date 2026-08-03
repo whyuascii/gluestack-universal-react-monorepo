@@ -20,7 +20,7 @@ import {
 } from "@app/database";
 import type { ImpersonationSession } from "@app/core-contract";
 import { ORPCError } from "@orpc/server";
-import { createAdminAuditLog } from "./admin-audit";
+import { createAdminAuditLog } from "./admin-audit.service";
 
 type ImpersonationScope = "read_only" | "read_write";
 
