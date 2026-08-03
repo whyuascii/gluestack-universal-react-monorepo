@@ -5,6 +5,7 @@
  * - tenants: Create and manage groups
  * - invites: Send and accept invitations
  */
+import { inviteSkipReasons, workspaceTypes } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -15,15 +16,10 @@ import { z } from "zod";
 export const TenantSchema = z.object({
   id: z.string(),
   name: z.string(),
-  type: z.enum(["family", "organization"]),
+  type: z.enum(workspaceTypes),
 });
 
-export const InviteSkipReasonSchema = z.enum([
-  "already_member",
-  "already_invited",
-  "email_failed",
-  "invalid_format",
-]);
+export const InviteSkipReasonSchema = z.enum(inviteSkipReasons);
 
 export const tenantsContract = {
   create: oc

@@ -1,16 +1,17 @@
+import { adminRoles, analyticsConsentLevels, lifecycleStages } from "@app/config";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 import { user, type AnalyticsConsent, type LifecycleStage } from "../../schema/tables";
 import type { AdminRole } from "../../schema/tables/auth/user";
 
 // Analytics consent schema
-export const analyticsConsentSchema = z.enum(["disabled", "anonymous", "enabled"]);
+export const analyticsConsentSchema = z.enum(analyticsConsentLevels);
 
 // Lifecycle stage schema
-export const lifecycleStageSchema = z.enum(["new", "activated", "engaged", "at_risk", "churned"]);
+export const lifecycleStageSchema = z.enum(lifecycleStages);
 
 // Admin role schema
-export const adminRoleSchema = z.enum(["read_only", "support_rw", "super_admin"]);
+export const adminRoleSchema = z.enum(adminRoles);
 
 // Base schemas from table
 export const UserSchema = createSelectSchema(user, {

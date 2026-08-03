@@ -2,14 +2,13 @@
  * Subscription Guards
  *
  * Functions for checking subscription entitlements at runtime.
- * Works with TenantEntitlements from @app/core-contract.
+ * Works with TenantEntitlements defined in this package (see ./types).
  */
 
-import type {
-  TenantEntitlements,
-  SubscriptionTier,
-  SubscriptionFeatures,
-} from "@app/core-contract";
+import type { SubscriptionTier } from "../rbac";
+import type { SubscriptionFeatures, TenantEntitlements } from "./types";
+
+export * from "./types";
 
 // =============================================================================
 // CONSTANTS

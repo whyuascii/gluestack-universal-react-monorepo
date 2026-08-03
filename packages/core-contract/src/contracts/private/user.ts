@@ -6,6 +6,7 @@
  * - settings: User preferences
  * - analytics: Consent and identity management
  */
+import { analyticsConsentLevels } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -246,7 +247,7 @@ export const settingsContract = {
 // Analytics - Consent & Identity
 // =============================================================================
 
-export const analyticsConsentSchema = z.enum(["disabled", "anonymous", "enabled"]);
+export const analyticsConsentSchema = z.enum(analyticsConsentLevels);
 export type AnalyticsConsent = z.infer<typeof analyticsConsentSchema>;
 
 export const UpdateConsentSchema = z.object({

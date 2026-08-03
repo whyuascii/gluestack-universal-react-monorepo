@@ -4,6 +4,7 @@
  * Endpoints for managing admin users and roles.
  * Requires super_admin role.
  */
+import { adminRoles, adminUserStatuses } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -16,8 +17,8 @@ export const AdminUserSchema = z.object({
   email: z.string().email(),
   name: z.string().nullable(),
   company: z.string(),
-  status: z.enum(["active", "suspended", "pending"]),
-  roles: z.array(z.enum(["read_only", "support_rw", "super_admin"])),
+  status: z.enum(adminUserStatuses),
+  roles: z.array(z.enum(adminRoles)),
   createdAt: z.coerce.date(),
   lastLoginAt: z.coerce.date().nullable(),
   avatarUrl: z.string().nullable(),
@@ -26,7 +27,7 @@ export const AdminUserSchema = z.object({
 export type AdminUserResponse = z.infer<typeof AdminUserSchema>;
 
 export const AdminRoleSchema = z.object({
-  key: z.enum(["read_only", "support_rw", "super_admin"]),
+  key: z.enum(adminRoles),
   name: z.string(),
   description: z.string().nullable(),
   permissions: z.array(z.string()),
@@ -39,7 +40,7 @@ export const AdminMeSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
-  adminRole: z.enum(["read_only", "support_rw", "super_admin"]),
+  adminRole: z.enum(adminRoles),
 });
 
 export type AdminMeResponse = z.infer<typeof AdminMeSchema>;
@@ -59,7 +60,7 @@ export const identityContract = {
     .route({ method: "GET", path: "/admin/identity/users" })
     .input(
       PaginationInput.extend({
-        status: z.enum(["active", "suspended", "pending"]).optional(),
+        status: z.enum(adminUserStatuses).optional(),
       })
     )
     .output(
@@ -84,7 +85,7 @@ export const identityContract = {
       z.object({
         email: z.string().email(),
         name: z.string().optional(),
-        roles: z.array(z.enum(["read_only", "support_rw", "super_admin"])).min(1),
+        roles: z.array(z.enum(adminRoles)).min(1),
       })
     )
     .output(AdminUserSchema)
@@ -96,7 +97,7 @@ export const identityContract = {
     .input(
       z.object({
         adminUserId: z.string(),
-        roles: z.array(z.enum(["read_only", "support_rw", "super_admin"])).min(1),
+        roles: z.array(z.enum(adminRoles)).min(1),
         reason: z.string().min(10),
       })
     )

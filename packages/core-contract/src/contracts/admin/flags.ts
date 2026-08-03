@@ -4,6 +4,7 @@
  * Endpoints for managing support flags on users and tenants.
  * Requires support_rw+ role for writes.
  */
+import { flagTargetTypes, userFlagTypes } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -13,10 +14,10 @@ import { z } from "zod";
 
 export const AdminFlagSchema = z.object({
   id: z.string(),
-  targetType: z.enum(["user", "tenant"]),
+  targetType: z.enum(flagTargetTypes),
   targetId: z.string(),
   targetName: z.string(),
-  flagType: z.enum(["at_risk", "vip", "do_not_contact", "under_review", "beta_tester", "custom"]),
+  flagType: z.enum(userFlagTypes),
   customLabel: z.string().nullable(),
   reason: z.string(),
   createdBy: z.string(),
@@ -42,10 +43,8 @@ export const flagsContract = {
     .route({ method: "GET", path: "/admin/flags" })
     .input(
       PaginationInput.extend({
-        targetType: z.enum(["user", "tenant"]).optional(),
-        flagType: z
-          .enum(["at_risk", "vip", "do_not_contact", "under_review", "beta_tester", "custom"])
-          .optional(),
+        targetType: z.enum(flagTargetTypes).optional(),
+        flagType: z.enum(userFlagTypes).optional(),
       })
     )
     .output(
@@ -61,16 +60,9 @@ export const flagsContract = {
     .route({ method: "POST", path: "/admin/flags" })
     .input(
       z.object({
-        targetType: z.enum(["user", "tenant"]),
+        targetType: z.enum(flagTargetTypes),
         targetId: z.string(),
-        flagType: z.enum([
-          "at_risk",
-          "vip",
-          "do_not_contact",
-          "under_review",
-          "beta_tester",
-          "custom",
-        ]),
+        flagType: z.enum(userFlagTypes),
         customLabel: z.string().max(100).optional(),
         reason: z.string().min(10).max(1000),
         expiresAt: z.coerce.date().optional(),
@@ -96,7 +88,7 @@ export const flagsContract = {
     .route({ method: "GET", path: "/admin/flags/target/{targetType}/{targetId}" })
     .input(
       z.object({
-        targetType: z.enum(["user", "tenant"]),
+        targetType: z.enum(flagTargetTypes),
         targetId: z.string(),
       })
     )

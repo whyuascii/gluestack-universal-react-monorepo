@@ -4,6 +4,7 @@
  * Endpoints for debugging and system monitoring.
  * Requires support_rw+ role for replay.
  */
+import { jobRunStatuses, serviceHealthStatuses, systemStatuses } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -15,7 +16,7 @@ export const WebhookEventSchema = z.object({
   id: z.string(),
   source: z.string(),
   eventType: z.string(),
-  status: z.enum(["success", "failed", "pending"]),
+  status: z.enum(jobRunStatuses),
   receivedAt: z.coerce.date(),
   processedAt: z.coerce.date().nullable(),
   error: z.string().nullable(),
@@ -33,7 +34,7 @@ export type WebhookEventDetail = z.infer<typeof WebhookEventDetailSchema>;
 
 export const ServiceStatusSchema = z.object({
   name: z.string(),
-  status: z.enum(["healthy", "degraded", "down"]),
+  status: z.enum(serviceHealthStatuses),
   lastCheck: z.coerce.date(),
   latencyMs: z.number().optional(),
   message: z.string().optional(),
@@ -48,12 +49,12 @@ export const QueueStatusSchema = z.object({
 
 export const SystemStatusSchema = z.object({
   database: z.object({
-    status: z.enum(["healthy", "degraded", "down"]),
+    status: z.enum(serviceHealthStatuses),
     latencyMs: z.number(),
   }),
   cache: z
     .object({
-      status: z.enum(["healthy", "degraded", "down"]),
+      status: z.enum(serviceHealthStatuses),
       hitRate: z.number(),
     })
     .optional(),
@@ -86,7 +87,7 @@ export const debugContract = {
     .input(
       PaginationInput.merge(DateRangeInput).extend({
         source: z.string().optional(),
-        status: z.enum(["success", "failed", "pending"]).optional(),
+        status: z.enum(jobRunStatuses).optional(),
       })
     )
     .output(
@@ -133,7 +134,7 @@ export const debugContract = {
     .route({ method: "GET", path: "/admin/debug/health" })
     .output(
       z.object({
-        status: z.enum(["ok", "degraded", "error"]),
+        status: z.enum(systemStatuses),
         timestamp: z.string(),
       })
     )

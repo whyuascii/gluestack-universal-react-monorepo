@@ -4,6 +4,7 @@
  * Endpoints for safe user impersonation.
  * Requires support_rw+ role and super_admin enablement.
  */
+import { impersonationEndReasons, impersonationScopes } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -19,12 +20,12 @@ export const ImpersonationSessionSchema = z.object({
   targetUserEmail: z.string(),
   targetTenantId: z.string().nullable(),
   targetTenantName: z.string().nullable(),
-  scope: z.enum(["read_only", "read_write"]),
+  scope: z.enum(impersonationScopes),
   reason: z.string(),
   startedAt: z.coerce.date(),
   expiresAt: z.coerce.date(),
   endedAt: z.coerce.date().nullable(),
-  endReason: z.enum(["manual", "expired", "revoked", "logout"]).nullable(),
+  endReason: z.enum(impersonationEndReasons).nullable(),
 });
 
 export type ImpersonationSession = z.infer<typeof ImpersonationSessionSchema>;
@@ -42,7 +43,7 @@ export const impersonationContract = {
         targetUserId: z.string(),
         targetTenantId: z.string().optional(),
         reason: z.string().min(10).max(500),
-        scope: z.enum(["read_only", "read_write"]).default("read_only"),
+        scope: z.enum(impersonationScopes).default("read_only"),
         durationMinutes: z.number().int().min(5).max(60).default(15),
       })
     )
