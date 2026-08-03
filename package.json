@@ -19,6 +19,9 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "rename": "bash scripts/rename-project.sh",
+    "deploy": "bash scripts/deploy.sh",
     "dev": "turbo dev",
     "dev:api": "turbo dev --filter=@app/api...",
     "dev:web": "turbo dev --filter=@app/web...",
