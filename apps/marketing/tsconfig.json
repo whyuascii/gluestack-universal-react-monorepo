@@ -1,0 +1,14 @@
+{
+  "extends": "@app/typescript-config/nextjs.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "tailwind.config": ["./tailwind.config.js"]
+    },
+    "noEmit": true,
+    "jsxImportSource": "react",
+    "types": ["node", "react", "react-dom"]
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules", "out"]
+}
