@@ -5,7 +5,7 @@ description: Use when adding new features, screens, API endpoints, or database t
 
 # Building Features
 
-Guide for building features in the cross-platform monorepo. For full feature builds with agent coordination, use `build-feature` instead.
+Guide for building features in the cross-platform monorepo. For full feature builds with agent coordination, use `orchestrator` instead.
 
 > **Shared rules apply:** See README for type safety, i18n, screens, error states, responsive design, and mobile auth requirements.
 

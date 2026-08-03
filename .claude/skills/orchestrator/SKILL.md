@@ -1,5 +1,5 @@
 ---
-name: build-feature
+name: orchestrator
 description: Use when user requests building a feature, page, or system component - orchestrates multiple specialized agents to deliver complete implementations
 disable-model-invocation: true
 ---

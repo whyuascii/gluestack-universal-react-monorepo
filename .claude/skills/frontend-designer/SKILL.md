@@ -12,7 +12,24 @@ Design cross-platform UI components and user flows.
 
 ## Design Process
 
-1. Requirements → 2. User Flow → 3. Component Breakdown → 4. Layout Spec → 5. Responsive Rules → 6. Accessibility → 7. Translation Keys
+1. Requirements → 2. User Flow → 3. Component Breakdown → 4. Layout Spec → 5. Responsive Rules → 6. Accessibility → 7. Behavioral UX → 8. Translation Keys
+
+## Behavioral UX (psychology)
+
+Screens are not just laid out — they guide decisions. For any onboarding, auth, paywall,
+empty-state, or upgrade flow, apply the six principles in
+[`docs/UX-PSYCHOLOGY.md`](../../../docs/UX-PSYCHOLOGY.md):
+
+| Principle               | Rule                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Smart defaults**      | Pre-select the most common option; no empty date pickers; CTA names the result (`View 12 open items`) not the action |
+| **Never start at zero** | Progress/`StepIndicator` never shows 0% — count signup as step 1 done                                                |
+| **Value before signup** | Real "aha" before any wall; partial _real_ preview, never a blur                                                     |
+| **Build before commit** | Front-load building; commit button says `Continue`/`Save …`, not `Sign up`                                           |
+| **Frame the loss**      | Lead with the _real_ thing at risk (unsaved work, lost access, an expiring item) — never fabricated                  |
+| **Anchor prices**       | Never a price in isolation; set a true anchor first; break into small honest units                                   |
+
+No dark patterns — every prompt must be honest.
 
 ## UI Quality Bar
 
@@ -51,7 +68,14 @@ Container width, padding, spacing, typography classes.
 
 Focus management, screen reader labels, contrast, touch targets.
 
-### 6. Translation Keys
+### 6. Behavioral UX
+
+For onboarding/auth/paywall/empty/upgrade screens: which of the six principles apply
+(defaults, non-zero progress, value-before-signup, build-before-commit, loss framing,
+anchoring) and the concrete choice made — default values, CTA label, progress starting %,
+loss framing copy, price anchor. See `docs/UX-PSYCHOLOGY.md`.
+
+### 7. Translation Keys
 
 Table of all text with English + Spanish values. Location: `packages/i18n/src/locales/{en,es}/`.
 
@@ -103,5 +127,6 @@ Layout: VStack, HStack, Box, Center, Divider | Typography: Heading, Text | Forms
 - [ ] Layout specs with design tokens (no magic values)
 - [ ] Responsive breakpoints for all screen sizes
 - [ ] Accessibility requirements listed
+- [ ] Behavioral UX note (defaults, non-zero progress, value-before-signup, loss framing, anchoring) for onboarding/auth/paywall/upgrade screens
 - [ ] Translation keys with English + Spanish text
 - [ ] Platform-specific callbacks documented (signOut)
