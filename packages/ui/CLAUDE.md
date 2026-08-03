@@ -18,7 +18,7 @@ src/
 ├── tables/           # TanStack Table integration
 ├── constants/        # Routes, cache times, storage keys
 ├── analytics/        # Platform-agnostic analytics layer
-└── notifications/    # Novu notification components
+└── notifications/    # Notification components (NotificationsInbox, injected via NotificationComponent)
 ```
 
 ## Key Patterns

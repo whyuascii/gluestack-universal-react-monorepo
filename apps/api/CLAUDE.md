@@ -43,12 +43,17 @@ const create = os.example.create
 .use(requireFeature("bulkExport"))           // 4. Subscription feature gate
 ```
 
-## Novu Workflows (local testing)
+## Notifications
 
-```bash
-# Terminal 1:
-pnpm --filter api dev
-# Terminal 2:
-npx novu@latest dev --port 3030 --route /api/novu
-# Open http://localhost:2022 to test workflows
-```
+Self-hosted: no external service to run locally. To send a notification, emit an
+event in an action and handle it in `src/lib/notification-handlers.ts`, or call
+`notify()` from `@app/notifications/server` directly. `notify()` persists the row
+to the inbox (Postgres) and fans out over the channels the recipient has enabled:
+
+- **In-app** - pushed to connected clients over SSE at `GET /api/notifications/stream`
+  (in-memory, single API process; a shared pub/sub is needed to scale past one instance)
+- **Email / web push** - via the better-notify send layer (Resend + VAPID)
+- **Mobile push** - via Expo Push (`expo-server-sdk`)
+
+Delivery is gated by `NOTIFICATION_PROVIDER` (`betternotify` default | `none`).
+The inbox and SSE stream work even with no provider config set.

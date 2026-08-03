@@ -77,7 +77,7 @@ The mobile app uses shared packages from the monorepo:
 | `@app/i18n`          | `@app/i18n/mobile`      | i18next with AsyncStorage          |
 | `@app/analytics`     | `@app/analytics/mobile` | PostHog React Native               |
 | `@app/subscriptions` | `@app/subscriptions`    | RevenueCat integration             |
-| `@app/notifications` | `@app/notifications`    | Novu + Expo Push notifications     |
+| `@app/notifications` | `@app/notifications`    | Expo Push notifications            |
 | `@app/core-contract` | `@app/core-contract`    | oRPC contracts and shared types    |
 
 ### Platform-Specific Imports
@@ -185,8 +185,8 @@ EXPO_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
 # Subscriptions (RevenueCat)
 EXPO_PUBLIC_REVENUECAT_API_KEY=appl_xxx
 
-# Notifications (Novu + Expo Push)
-EXPO_PUBLIC_NOVU_APP_ID=xxx
+# Notifications: Expo Push needs no mobile client env var - the push token is
+# obtained at runtime. The optional EXPO_ACCESS_TOKEN is set on the API server.
 
 # Demo Mode (optional - bypass auth for testing)
 EXPO_PUBLIC_DEMO_MODE=false

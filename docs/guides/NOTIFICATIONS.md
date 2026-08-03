@@ -4,14 +4,30 @@ Complete reference for the notification system in this boilerplate.
 
 ## Overview
 
-The notification system uses a hybrid architecture:
+The notification system is **fully self-hosted** - there is no third-party inbox
+SaaS and no external workflow engine. It has two halves:
 
-- **Novu** - In-app notifications (inbox, preferences, subscriber management)
-- **Expo Push** - Mobile push notifications via Firebase/APNs
-- **SSE (Server-Sent Events)** - Real-time delivery to connected clients
-- **PostgreSQL** - Notification storage and preferences (source of truth)
+- **In-app inbox (self-hosted)** - Notifications are persisted in PostgreSQL and
+  served over oRPC (`inbox`, `unreadCount`, `markAsRead`, `markAllAsRead`,
+  `archive`). PostgreSQL is the source of truth for the inbox and user preferences.
+- **Real-time delivery** - An in-memory **SSE (Server-Sent Events)** endpoint,
+  `GET /api/notifications/stream`, pushes new notifications to connected clients
+  instantly. It runs in a single API process; scaling beyond one instance
+  requires a shared pub/sub (e.g. Redis) behind the stream.
+- **Send layer (better-notify)** - Outbound email and web push are handled by the
+  [`better-notify`](https://www.npmjs.com/package/@betternotify/core) library
+  (`@betternotify/core`, `@betternotify/email`, `@betternotify/resend`,
+  `@betternotify/webpush`). Email goes out via **Resend**; web push via **VAPID**.
+- **Expo Push** - Mobile push notifications via `expo-server-sdk` (Firebase/APNs
+  under the hood).
 
-**Note:** Transactional emails are handled separately by `@app/mailer` (Resend).
+The push side sits behind a provider-agnostic `PushProvider` interface, selected
+by the `NOTIFICATION_PROVIDER` env var (`"betternotify"` default, or `"none"` to
+disable outbound delivery). i18n is resolved **server-side** into a pre-translated
+title and body before anything is stored or sent.
+
+**Note:** better-notify is a library, not a hosted service - it needs no API key
+of its own. Transactional auth emails are still handled by `@app/mailer` (Resend).
 
 ## Architecture
 
@@ -20,11 +36,12 @@ The notification system uses a hybrid architecture:
 │                          Notification Flow                                   │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                              │
-│  Action emits event → Handler creates notification → Delivery               │
-│       ↓                        ↓                         ↓                  │
-│  emit("invite.sent")    db.insert(notifications)   SSE → In-app toast      │
-│                                ↓                   Novu → Mobile push       │
-│                         @app/notifications                                   │
+│  Action emits event → Handler calls notify() → Persist + fan-out            │
+│       ↓                        ↓                         ↓                   │
+│  emit("invite.sent")    db.insert(notifications)   SSE → In-app inbox/toast │
+│                                ↓                   better-notify → email     │
+│                         @app/notifications          + VAPID web push        │
+│                                                     Expo → Mobile push       │
 │                                                                              │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -34,56 +51,71 @@ The notification system uses a hybrid architecture:
 ```
 packages/notifications/
 ├── src/
-│   ├── index.ts                    # Client exports
-│   ├── server.ts                   # Server exports (notify, provider)
-│   ├── notify.ts                   # Core notification function
+│   ├── index.ts                    # Client exports        (`@app/notifications`)
+│   ├── server.ts                   # Server exports        (`@app/notifications/server`)
+│   ├── notify.ts                   # Core notify() function (persist + fan-out)
 │   ├── config/
-│   │   ├── index.ts                # Configuration exports
-│   │   └── novu.ts                 # Novu configuration
+│   │   └── index.ts                # Env-driven configuration (NOTIFICATION_PROVIDER, VAPID, …)
 │   ├── providers/
 │   │   ├── push/
 │   │   │   ├── types.ts            # PushProvider interface
-│   │   │   ├── factory.ts          # Provider factory
-│   │   │   ├── novu.ts             # Novu implementation
-│   │   │   └── noop.ts             # No-op for testing
+│   │   │   ├── factory.ts          # Selects provider from NOTIFICATION_PROVIDER
+│   │   │   ├── betternotify.ts     # better-notify (Resend email + VAPID web push)
+│   │   │   ├── expo.ts             # Expo Push (mobile) via expo-server-sdk
+│   │   │   └── noop.ts             # No-op ("none") for testing / disabled delivery
 │   │   ├── NotificationProvider.tsx         # Shared interface
-│   │   ├── NotificationProvider.web.tsx     # Web provider
+│   │   ├── NotificationProvider.web.tsx     # Web provider (SSE + service worker)
 │   │   └── NotificationProvider.native.tsx  # Mobile provider (Expo)
 │   ├── services/
-│   │   ├── topics.ts               # Multi-tenant topic management
+│   │   ├── topics.ts               # Multi-tenant topic/broadcast helpers
 │   │   └── marketing.ts            # Marketing campaigns
 │   ├── hooks/
-│   │   └── usePushNotifications.ts # Permission and state
-│   └── db/                         # Database operations
+│   │   └── usePushNotifications.ts # Permission and subscription state
+│   └── db/                         # Database operations (inbox, targets, preferences, deliveries)
 ```
 
 ## Configuration
 
 ### Environment Variables
 
+All notification env vars are **optional** - the inbox and SSE stream work with
+none of them set. They only enable outbound delivery (email/push).
+
 ```bash
-# Server (for sending notifications)
-NOVU_SECRET_KEY=your-novu-secret-key
-NOVU_APP_ID=your-novu-app-id
+# Provider selection (default "betternotify"; use "none" to disable delivery)
+NOTIFICATION_PROVIDER=betternotify
 
-# Web client
-NEXT_PUBLIC_NOVU_APP_ID=your-novu-app-id
+# Sender identity for notification email (email itself uses RESEND_API_KEY)
+NOTIFICATION_FROM_EMAIL=notifications@example.com
+NOTIFICATION_FROM_NAME="My App"
 
-# Mobile client
-EXPO_PUBLIC_NOVU_APP_ID=your-novu-app-id
+# Web push (VAPID). Fails open when unset. Generate with:
+#   npx web-push generate-vapid-keys
+VAPID_PUBLIC_KEY=your-public-key
+VAPID_PRIVATE_KEY=your-private-key
+VAPID_SUBJECT=mailto:you@example.com
+
+# Web client - exposed to the browser service worker to subscribe (= VAPID_PUBLIC_KEY)
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your-public-key
+
+# Mobile - optional Expo access token for higher rate limits + delivery receipts
+EXPO_ACCESS_TOKEN=your-expo-access-token
 ```
 
-### Novu Dashboard Setup
+### Setup
 
-1. Create an account at [novu.co](https://novu.co)
-2. Create a new application
-3. Configure the Expo provider in Integrations:
-   - Go to Integrations > Push > Add Provider
-   - Select "Expo" provider
-   - No additional configuration needed (uses Expo's built-in push service)
-4. Create notification workflows:
-   - `push-notification` - Basic push for individual notifications
-   - `push-notification-batched` - For grouped/batched notifications
+There is **no dashboard to configure** - no accounts, applications, or workflows
+to create. To enable delivery:
+
+1. **Email** - set `RESEND_API_KEY` (shared with `@app/mailer`) plus
+   `NOTIFICATION_FROM_EMAIL` / `NOTIFICATION_FROM_NAME`. better-notify sends
+   through Resend.
+2. **Web push** - generate a VAPID keypair (`npx web-push generate-vapid-keys`)
+   and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`. If VAPID is unset, web push is skipped
+   (fail-open) while the inbox and email keep working.
+3. **Mobile push** - Expo Push works out of the box on a physical device;
+   `EXPO_ACCESS_TOKEN` is optional.
 
 ## Mobile Setup
 
@@ -358,13 +390,13 @@ The notification system uses these tables:
   email: boolean,
 }
 
-// notification_targets - Push registration
+// notification_targets - Push registration (one row per device/browser)
 {
   id: uuid,
   userId: uuid,
   platform: enum("web", "ios", "android"),
-  expoPushToken: string,
-  novuSubscriberId: string,
+  expoPushToken: string,        // mobile (Expo Push)
+  webPushSubscription: jsonb,   // web (VAPID endpoint + p256dh/auth keys)
   active: boolean,
 }
 
@@ -384,7 +416,9 @@ The notification system uses these tables:
 
 ### Development Mode
 
-In development, notifications are logged to console but push delivery is disabled unless you configure Novu:
+In development, notifications are still persisted to the inbox and streamed over
+SSE. Outbound push/email is skipped (logged to console) unless the relevant
+provider config is set (`NOTIFICATION_PROVIDER`, VAPID keys, `RESEND_API_KEY`):
 
 ```typescript
 // Check if push provider is initialized
@@ -423,14 +457,16 @@ The API includes a test endpoint:
 
 1. Ensure you're using a physical device (simulators don't support push)
 2. Check that `expoPushToken` is registered in `notification_targets`
-3. Verify Expo provider is configured in Novu dashboard
-4. Check Novu dashboard for delivery logs
+3. Confirm `NOTIFICATION_PROVIDER` is `betternotify` (not `none`)
+4. Check the `notification_deliveries` table for `failed` rows and their reason
 
 ### Web notifications not working
 
-1. Ensure site is HTTPS (required for Notification API)
+1. Ensure site is HTTPS (required for the Notification + Push APIs)
 2. User must explicitly grant permission
-3. Check browser notification settings
+3. Confirm `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
+   are set (web push fails open and is skipped when unset)
+4. Check browser notification settings and that the service worker registered
 
 ### SSE not connecting
 
@@ -451,5 +487,6 @@ The API includes a test endpoint:
 
 - **[EMAIL.md](./EMAIL.md)** - Transactional email notifications
 - **[ANALYTICS.md](./ANALYTICS.md)** - Track notification engagement
-- **[Novu Docs](https://docs.novu.co)** - Official Novu documentation
+- **[better-notify](https://www.npmjs.com/package/@betternotify/core)** - Send-layer library (email + web push)
+- **[web-push / VAPID](https://web.dev/articles/push-notifications-overview)** - Web push background
 - **[Expo Push Docs](https://docs.expo.dev/push-notifications/overview/)** - Expo Push documentation

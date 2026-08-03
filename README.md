@@ -14,23 +14,18 @@ A starter for web and mobile apps with **80-90% code sharing**. Skip the setup, 
 ## Quick Start
 
 ```bash
-# 1. Clone
+# 1. Clone (or use the "Use this template" button / npx degit)
 git clone https://github.com/whyuascii/gluestack-universal-react-monorepo.git my-app
+rm -rf .git
 cd my-app
 
-# 2. Install
+# 2. Bootstrap everything, one command:
+#    checks prerequisites, installs deps, creates .env,
+#    starts local Postgres (Docker), and runs migrations
 pnpm install
+pnpm setup
 
-# 3. Configure
-cp .env.example .env          # Edit with your API keys
-
-# 4. Database
-docker run --name postgres-dev \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=app \
-  -p 5432:5432 -d postgres:16
-pnpm --filter database db:migrate
-
-# 5. Run
+# 3. Run
 pnpm dev
 ```
 
@@ -40,6 +35,23 @@ pnpm dev
 | API    | http://localhost:3030 |
 | Mobile | http://localhost:8081 |
 | Admin  | http://localhost:3001 |
+
+> Make it yours: `pnpm rename "My App" @myscope` rewrites the project name/scope.
+> Verify your env any time with `pnpm env:check`.
+
+<details>
+<summary><strong>Prefer manual setup?</strong> Here's what <code>pnpm setup</code> does under the hood.</summary>
+
+```bash
+cp .env.example .env               # then fill in required values
+docker compose up -d db            # local Postgres (db: app, port 5432)
+pnpm db:migrate                    # apply Drizzle migrations
+pnpm env:check                     # validate your environment
+```
+
+No Docker? Point `DATABASE_URL` at any hosted Postgres (Supabase, Neon, RDS) and skip `docker compose up`.
+
+</details>
 
 > **Other clone options:** Use the GitHub "Use this template" button for a clean history, or `npx degit whyuascii/gluestack-universal-react-monorepo my-app` for no git history.
 
@@ -51,7 +63,7 @@ pnpm dev
 | ------------------ | ------------------------------------------------------------------ |
 | **Auth**           | Email/password, verification, password reset, sessions             |
 | **Multi-Tenant**   | Groups/orgs, invitations, two-tier RBAC                            |
-| **Notifications**  | 20 Novu workflows, in-app, push, email                             |
+| **Notifications**  | Self-hosted in-app inbox (Postgres + SSE), web/mobile push, email  |
 | **Subscriptions**  | Polar (web) + RevenueCat (mobile), unified entitlements            |
 | **Ads**            | AdMob (mobile) + AdSense (web), tier-gated                         |
 | **Admin Portal**   | User/tenant management, impersonation, metrics                     |
@@ -64,22 +76,22 @@ pnpm dev
 
 ## Tech Stack
 
-| Layer             | Technology                                |
-| ----------------- | ----------------------------------------- |
-| **Monorepo**      | Turborepo + pnpm                          |
-| **Web**           | Next.js 15 (App Router) + React 19        |
-| **Mobile**        | Expo 54 + React Native 0.81               |
-| **API**           | Fastify 5 + oRPC (type-safe RPC)          |
-| **Database**      | Drizzle ORM + PostgreSQL                  |
-| **Auth**          | Better Auth                               |
-| **UI**            | Gluestack UI v3 + NativeWind 4 (Tailwind) |
-| **Forms/Tables**  | TanStack Form + TanStack Table + Zod      |
-| **Analytics**     | PostHog + OpenTelemetry                   |
-| **Email**         | Resend + React Email                      |
-| **Subscriptions** | Polar (web) + RevenueCat (mobile)         |
-| **Notifications** | Novu (in-app/email) + Expo Push           |
-| **Ads**           | Google AdMob + AdSense                    |
-| **i18n**          | i18next (EN + ES)                         |
+| Layer             | Technology                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| **Monorepo**      | Turborepo + pnpm                                                                       |
+| **Web**           | Next.js 15 (App Router) + React 19                                                     |
+| **Mobile**        | Expo 54 + React Native 0.81                                                            |
+| **API**           | Fastify 5 + oRPC (type-safe RPC)                                                       |
+| **Database**      | Drizzle ORM + PostgreSQL                                                               |
+| **Auth**          | Better Auth                                                                            |
+| **UI**            | Gluestack UI v3 + NativeWind 4 (Tailwind)                                              |
+| **Forms/Tables**  | TanStack Form + TanStack Table + Zod                                                   |
+| **Analytics**     | PostHog + OpenTelemetry                                                                |
+| **Email**         | Resend + React Email                                                                   |
+| **Subscriptions** | Polar (web) + RevenueCat (mobile)                                                      |
+| **Notifications** | Self-hosted inbox (DB+SSE) + better-notify (Resend email / VAPID web push) + Expo Push |
+| **Ads**           | Google AdMob + AdSense                                                                 |
+| **i18n**          | i18next (EN + ES)                                                                      |
 
 ---
 
@@ -111,7 +123,7 @@ pnpm dev
 │                                                                │
 │    ┌─────────────┐ ┌─────────────┐ ┌─────────────┐            │
 │    │  analytics  │ │notifications│ │subscriptions│            │
-│    │ (PostHog)   │ │   (Novu)    │ │(Polar/RC)   │            │
+│    │ (PostHog)   │ │ (DB+SSE)    │ │(Polar/RC)   │            │
 │    └─────────────┘ └─────────────┘ └─────────────┘            │
 │                                                                │
 │    ┌─────────────┐ ┌─────────────┐ ┌─────────────┐            │
@@ -183,11 +195,15 @@ Claude reads a hierarchy of `CLAUDE.md` files that describe every package, plus 
 
 | Skill               | Trigger                                                     |
 | ------------------- | ----------------------------------------------------------- |
-| `build-feature`     | "Build me a [feature]" — orchestrates everything end-to-end |
+| `orchestrator`      | "Build me a [feature]" — orchestrates everything end-to-end |
 | `screen-builder`    | "Create a new [name] screen" — UI + routes + translations   |
 | `backend-developer` | "Create an API for [feature]" — contracts, routes, actions  |
 | `web-developer`     | "Build the web frontend" — Next.js pages and hooks          |
 | `mobile-developer`  | "Build the mobile screen" — Expo routes and native code     |
+| `frontend-designer` | "Design the UI for [feature]" — specs before implementation |
+| `building-features` | "Add a [feature] with endpoints and UI" — placement guide   |
+| `i18n-manager`      | "Add translations" — English-first, mirrored locales        |
+| `feature-flags`     | "Add an experiment / flag" — PostHog flags and A/B tests    |
 | `code-reviewer`     | "Review this code" — patterns, performance, accessibility   |
 | `security-reviewer` | "Security review" — OWASP top 10 audit                      |
 | `test-engineer`     | "Write tests" — API, component, and E2E tests               |
@@ -263,31 +279,46 @@ npx expo prebuild --clean
 ## Service Setup
 
 <details>
-<summary><strong>Novu (Notifications)</strong></summary>
+<summary><strong>Notifications (self-hosted inbox + push)</strong></summary>
 
-1. Sign up at [novu.co](https://novu.co) and get your `NOVU_SECRET_KEY` and `NOVU_APP_ID`
+No third-party notification account is required. The in-app inbox is self-hosted:
+notifications live in Postgres (`notifications`, `notification_targets`,
+`notification_preferences`, `notification_deliveries`) and stream to clients in
+real time over Server-Sent Events at `GET /api/notifications/stream`. The send
+layer uses the **better-notify** library (a dependency, not a service).
 
-2. Add to `.env`:
-
-```bash
-NOVU_SECRET_KEY=your-secret-key
-NOVU_APP_ID=your-app-id
-NEXT_PUBLIC_NOVU_APP_ID=your-app-id
-EXPO_PUBLIC_NOVU_APP_ID=your-app-id
-```
-
-3. Test workflows locally:
+1. **Email** reuses your existing `RESEND_API_KEY` (see Email setup). Set the
+   sender identity:
 
 ```bash
-# Terminal 1
-pnpm --filter api dev
-
-# Terminal 2
-npx novu@latest dev --port 3030 --route /api/novu
-# Open http://localhost:2022
+NOTIFICATION_PROVIDER=betternotify   # or "none" to disable delivery
+NOTIFICATION_FROM_EMAIL=notifications@example.com
+NOTIFICATION_FROM_NAME="My App"
 ```
 
-**20 pre-built workflows:** welcome, invite-received, member-joined, todo-assigned, todo-nudge, todo-completed, event-created, event-reminder, event-changed, limit-alert, achievement, survey-created, weekly-summary, reminder, direct-message, milestone, kudos-sent, settings-changed, push-notification, in-app-notification.
+2. **Web push (optional)** uses VAPID. Generate a keypair and add it to `.env`:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+```bash
+VAPID_PUBLIC_KEY=your-public-key
+VAPID_PRIVATE_KEY=your-private-key
+VAPID_SUBJECT=mailto:you@example.com
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=your-public-key   # same as VAPID_PUBLIC_KEY
+```
+
+3. **Mobile push** uses Expo Push. Optionally add an access token for higher
+   rate limits and delivery receipts:
+
+```bash
+EXPO_ACCESS_TOKEN=your-expo-access-token
+```
+
+Server-side, call `notify()` to persist a notification and fan it out across the
+inbox, email, and push channels. i18n is resolved server-side into
+pre-translated title/body before delivery.
 
 </details>
 
@@ -357,31 +388,49 @@ See [RevenueCat PostHog docs](https://www.revenuecat.com/docs/integrations/posth
 
 ## Accounts Needed
 
-| Service            | Required     | Purpose                    | Link                                             |
-| ------------------ | ------------ | -------------------------- | ------------------------------------------------ |
-| **Expo**           | Yes (mobile) | Mobile builds, OTA updates | [expo.dev](https://expo.dev)                     |
-| **PostHog**        | Yes          | Analytics, feature flags   | [posthog.com](https://posthog.com)               |
-| **Resend**         | Yes          | Transactional email        | [resend.com](https://resend.com)                 |
-| **Novu**           | Yes          | In-app notifications       | [novu.co](https://novu.co)                       |
-| **Polar**          | Optional     | Web subscriptions          | [polar.sh](https://polar.sh)                     |
-| **RevenueCat**     | Optional     | Mobile subscriptions       | [revenuecat.com](https://revenuecat.com)         |
-| **Google AdMob**   | Optional     | Mobile ads                 | [admob.google.com](https://admob.google.com)     |
-| **Google AdSense** | Optional     | Web ads                    | [adsense.google.com](https://adsense.google.com) |
-| **Supabase**       | Optional     | Managed PostgreSQL         | [supabase.com](https://supabase.com)             |
+| Service            | Required     | Purpose                            | Link                                             |
+| ------------------ | ------------ | ---------------------------------- | ------------------------------------------------ |
+| **Expo**           | Yes (mobile) | Mobile builds, OTA updates         | [expo.dev](https://expo.dev)                     |
+| **PostHog**        | Yes          | Analytics, feature flags           | [posthog.com](https://posthog.com)               |
+| **Resend**         | Yes          | Transactional + notification email | [resend.com](https://resend.com)                 |
+| **Polar**          | Optional     | Web subscriptions                  | [polar.sh](https://polar.sh)                     |
+| **RevenueCat**     | Optional     | Mobile subscriptions               | [revenuecat.com](https://revenuecat.com)         |
+| **Google AdMob**   | Optional     | Mobile ads                         | [admob.google.com](https://admob.google.com)     |
+| **Google AdSense** | Optional     | Web ads                            | [adsense.google.com](https://adsense.google.com) |
+| **Supabase**       | Optional     | Managed PostgreSQL                 | [supabase.com](https://supabase.com)             |
+
+---
+
+## Security
+
+Sensible defaults are wired in so you start hardened, not exposed:
+
+- **Auth** — anti-enumeration responses (unknown vs. wrong password are indistinguishable), neutral password-reset replies, and verify/reset links pinned to `BETTER_AUTH_URL` (no host-header poisoning). Credentials/PII are never logged.
+- **Rate limiting** — a global baseline (`RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS`) plus an opt-in per-procedure limiter keyed by user **and** IP, with an optional `REDIS_URL` for cross-instance counting.
+- **CORS** — strict `ALLOWED_ORIGINS` allowlist that fails loud at boot in production if unset.
+- **Errors** — 5xx internals are masked from clients and stack traces are suppressed in production.
+- **Webhooks** — signature verification fails **closed** (a missing secret rejects the request).
+- **CAPTCHA** — optional Cloudflare Turnstile, env-gated (no-op in dev, fails closed when enabled).
+- **Analytics** — PostHog PII scrubbing with a person-property allowlist.
+- **CI scanning** — `gitleaks` (secrets) + `semgrep` (SAST) run on every PR and weekly (`.github/workflows/security.yml`), alongside `dependency-review` for vulnerable dependencies.
+
+Never commit `.env`; use your host's secret store in production. See [docs/guides/AUTH.md](./docs/guides/AUTH.md) and [docs/guides/RBAC.md](./docs/guides/RBAC.md) for details.
 
 ---
 
 ## Documentation
 
-| Guide                                                        | Description                                     |
-| ------------------------------------------------------------ | ----------------------------------------------- |
-| [CLAUDE.md](./CLAUDE.md)                                     | Architecture and patterns (for Claude Code)     |
-| [docs/WORKING-WITH-CLAUDE.md](./docs/WORKING-WITH-CLAUDE.md) | Building products with Claude Code              |
-| [docs/getting-started.md](./docs/getting-started.md)         | Detailed environment setup                      |
-| [docs/BUILDING-FEATURES.md](./docs/BUILDING-FEATURES.md)     | Where to add your code                          |
-| [docs/CUSTOMIZING-BRAND.md](./docs/CUSTOMIZING-BRAND.md)     | Themes, logos, copy                             |
-| [docs/DEPLOYING.md](./docs/DEPLOYING.md)                     | Production deployment                           |
-| [docs/guides/](./docs/guides/)                               | Topic guides (auth, database, API, email, etc.) |
+| Guide                                                        | Description                                      |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| [CLAUDE.md](./CLAUDE.md)                                     | Architecture and patterns (for Claude Code)      |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)               | Monorepo layout, layer rules, patterns           |
+| [docs/WORKING-WITH-CLAUDE.md](./docs/WORKING-WITH-CLAUDE.md) | Building products with Claude Code               |
+| [docs/CUSTOMIZING-SKILLS.md](./docs/CUSTOMIZING-SKILLS.md)   | Reshape the Claude Code toolkit for your product |
+| [docs/getting-started.md](./docs/getting-started.md)         | Detailed environment setup                       |
+| [docs/BUILDING-FEATURES.md](./docs/BUILDING-FEATURES.md)     | Where to add your code                           |
+| [docs/CUSTOMIZING-BRAND.md](./docs/CUSTOMIZING-BRAND.md)     | Themes, logos, copy                              |
+| [docs/DEPLOYING.md](./docs/DEPLOYING.md)                     | Provider-agnostic Docker deployment              |
+| [docs/guides/](./docs/guides/)                               | Topic guides (auth, database, API, email, etc.)  |
 
 ---
 
@@ -395,7 +444,7 @@ See [RevenueCat PostHog docs](https://www.revenuecat.com/docs/integrations/posth
 ---
 
 <p align="center">
-  Built with Turborepo, Next.js, Expo, Drizzle, Gluestack, NativeWind, PostHog, Novu, Polar, RevenueCat, i18next, and Fastify
+  Built with Turborepo, Next.js, Expo, Drizzle, Gluestack, NativeWind, PostHog, better-notify, Polar, RevenueCat, i18next, and Fastify
 </p>
 
 <p align="center">

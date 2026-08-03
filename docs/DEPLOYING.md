@@ -1,450 +1,184 @@
 # Deploying
 
-This guide covers deploying your application to production across all platforms.
+This template is **Docker-first and provider-agnostic**. You build two
+container images and run them wherever you like. AWS/Pulumi is included as one
+optional reference — not the only path.
 
-## Deployment Overview
+## 1. What you deploy
 
-| App          | Recommended Host | Alternatives                  |
-| ------------ | ---------------- | ----------------------------- |
-| **Web**      | Vercel           | Netlify, Railway, AWS Amplify |
-| **API**      | Railway          | Render, Fly.io, AWS ECS       |
-| **Mobile**   | EAS Build        | Fastlane, App Center          |
-| **Database** | Supabase         | Neon, Railway, AWS RDS        |
+| Unit         | What it is                      | How it ships                                  |
+| ------------ | ------------------------------- | --------------------------------------------- |
+| **API**      | Fastify + oRPC server (`:3030`) | Docker image from `apps/api/Dockerfile`       |
+| **Web**      | Next.js SSR app (`:3000`)       | Docker image from `apps/web/Dockerfile`       |
+| **Database** | PostgreSQL                      | **External managed service** (you provision)  |
+| **Mobile**   | Expo / React Native app         | EAS Build → App Store / Play Store (separate) |
 
-## Pre-Deployment Checklist
+- The two images are built from the **monorepo root** as the build context
+  (the Dockerfiles use `turbo prune` to slim each app).
+- The API image runs migrations then starts the server
+  (`apps/api/scripts/start.sh`).
+- **Postgres is never containerized in production.** Use a managed provider
+  (Supabase, Neon, RDS, Cloud SQL, ...) and point `DATABASE_URL` at it with
+  `?sslmode=require`.
+- **Mobile is a separate track** — it does not deploy with the containers. See
+  the Mobile section at the end.
 
-Before deploying, verify:
+---
 
-- [ ] All environment variables set for production
-- [ ] `pnpm env:check` passes
-- [ ] `pnpm build` succeeds locally
-- [ ] `pnpm typecheck` passes
-- [ ] Database migrations are up to date
-- [ ] Secrets are NOT committed to git
+## Path A — Portable Docker (recommended)
 
-## Environment Variables
+Works on any host or registry. Build once, run anywhere.
 
-### Production Configuration
+### Build and push images
 
-Copy `config/env.production.example` and set all required values:
+Log in to your registry first, then run the helper script:
 
 ```bash
-# Generate a secure auth secret
-openssl rand -base64 32
+# GHCR example
+echo "$GHCR_TOKEN" | docker login ghcr.io -u <you> --password-stdin
 
-# Required for production
+REGISTRY=ghcr.io/you ./scripts/deploy.sh both      # builds + pushes api and web
+REGISTRY=ghcr.io/you IMAGE_TAG=v1.2.3 ./scripts/deploy.sh api
+```
+
+`scripts/deploy.sh` builds `apps/<app>/Dockerfile`, tags each image with an
+immutable tag (short git sha by default) plus `latest`, pushes both, and prints
+copy-paste rollout commands. Run `./scripts/deploy.sh --help` for options. It is
+registry-neutral — the same command works for Docker Hub, ECR, GCR, etc. (just
+change `REGISTRY`).
+
+### Run the images
+
+**On a single VPS** with `docker-compose.prod.yml` (no dev bind-mounts, no
+bundled Postgres):
+
+```bash
+# Build locally and run:
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Or pull pre-built images from your registry:
+REGISTRY=ghcr.io/you IMAGE_TAG=v1.2.3 docker compose -f docker-compose.prod.yml pull
+REGISTRY=ghcr.io/you IMAGE_TAG=v1.2.3 docker compose -f docker-compose.prod.yml up -d
+```
+
+**On a managed container host**, point the platform at your pushed images
+(`<registry>/api` and `<registry>/web`). Any host that runs a container works:
+
+| Host                 | Good fit for          | Notes                                           |
+| -------------------- | --------------------- | ----------------------------------------------- |
+| **Fly.io**           | API + web             | Global, cheap; `fly deploy` per app             |
+| **Render**           | API + web             | Simple; auto-deploy from image or repo          |
+| **Railway**          | API + web             | Fast setup; per-service env vars                |
+| **A VPS + Compose**  | Everything on one box | Use `docker-compose.prod.yml` above             |
+| **AWS ECS**          | API (and web)         | `aws ecs update-service --force-new-deployment` |
+| **Google Cloud Run** | API + web             | Serverless containers, scale-to-zero            |
+| **AWS App Runner**   | API                   | Used by the Pulumi reference (Path C)           |
+
+Whatever you choose, set the environment variables below and give the API
+network access to your managed Postgres.
+
+---
+
+## Path B — CI/CD (GitHub Actions)
+
+A build-and-push workflow at **`.github/workflows/deploy.yml`** builds both
+images and pushes them to the GitHub Container Registry (GHCR) on push to
+`main`. The intended flow:
+
+1. CI (lint / typecheck / test) runs and must pass.
+2. `deploy.yml` builds `apps/api` and `apps/web` images and pushes them to
+   `ghcr.io/<owner>/<repo>-{api,web}` tagged with the commit sha and `latest`.
+3. Your host redeploys from the new image — either automatically (a managed
+   platform watching the tag) or via a follow-up step (e.g. an ECS
+   `force-new-deployment`, or a Fly/Render/Railway deploy hook).
+
+Store registry credentials and any deploy tokens as GitHub **repository
+secrets** — never in the workflow file. To adapt it to a different registry,
+change the login step and the image reference; the build steps are the same as
+`scripts/deploy.sh`.
+
+---
+
+## Path C — AWS via Pulumi (optional reference)
+
+`deployment/pulumi/` is an **optional** Infrastructure-as-Code example that
+provisions an AWS stack: ECR (API image registry), App Runner (API), Amplify
+(Next.js web), Secrets Manager, WAF, and CloudWatch — with an **external
+Supabase** database (no VPC, no RDS). See
+[`deployment/pulumi/README.md`](../deployment/pulumi/README.md) for the full
+walkthrough and [`deployment/pulumi/CONFIG.md`](../deployment/pulumi/CONFIG.md)
+for every config value. Skip this entirely if you deploy via Path A or B.
+
+---
+
+## Environment & secrets
+
+- Copy `.env.example` to `.env` and fill in real values. **Never commit `.env`.**
+- In production, inject variables through your platform's **secret store**
+  (Fly secrets, Render/Railway env vars, ECS task secrets, AWS Secrets Manager,
+  GitHub Actions secrets) — not a checked-in file.
+- Validate locally with `pnpm env:check`.
+
+Minimum required for the API:
+
+```bash
 DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require
-BETTER_AUTH_SECRET=<generated-secret>
+BETTER_AUTH_SECRET=<openssl rand -base64 32>
 BETTER_AUTH_URL=https://api.yourdomain.com
-NEXT_PUBLIC_API_URL=https://api.yourdomain.com
-NEXT_PUBLIC_APP_URL=https://yourdomain.com
 TRUSTED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
-RESEND_API_KEY=re_live_xxxxx
-EMAIL_FROM_ADDRESS=hello@yourdomain.com
 ```
 
-### Environment-Specific URLs
-
-| Environment | Web URL                        | API URL                            |
-| ----------- | ------------------------------ | ---------------------------------- |
-| Development | http://localhost:3000          | http://localhost:3030              |
-| Staging     | https://staging.yourdomain.com | https://api-staging.yourdomain.com |
-| Production  | https://yourdomain.com         | https://api.yourdomain.com         |
-
-## Database Deployment
-
-### Option A: Supabase (Recommended)
-
-1. Create project at [supabase.com](https://supabase.com)
-2. Get connection string from Settings > Database
-3. Set `DATABASE_URL` with `?sslmode=require`
+Minimum for the web app:
 
 ```bash
-DATABASE_URL=postgresql://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres?sslmode=require
-```
-
-4. Run migrations:
-
-```bash
-DATABASE_URL=<production-url> pnpm db:migrate
-```
-
-### Option B: Neon
-
-1. Create project at [neon.tech](https://neon.tech)
-2. Copy connection string from dashboard
-3. Set `DATABASE_URL` with pooled connection
-
-```bash
-DATABASE_URL=postgresql://user:pass@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
-```
-
-### Migration Strategy
-
-**Never run migrations automatically in production.** Instead:
-
-1. Run migrations manually before deploying code changes
-2. Use a CI/CD step that runs migrations in a controlled manner
-3. Back up database before running migrations
-
-```bash
-# Manual migration
-DATABASE_URL=<production-url> pnpm db:migrate
-
-# Or via CI/CD
-- name: Run migrations
-  run: pnpm db:migrate
-  env:
-    DATABASE_URL: ${{ secrets.DATABASE_URL }}
-```
-
-## Web Deployment (Vercel)
-
-### Initial Setup
-
-1. Connect GitHub repo to Vercel
-2. Set framework preset to "Next.js"
-3. Set root directory to `apps/web`
-
-### Environment Variables
-
-In Vercel dashboard, add:
-
-```bash
-# Required
 NEXT_PUBLIC_API_URL=https://api.yourdomain.com
 NEXT_PUBLIC_APP_URL=https://yourdomain.com
-NEXT_PUBLIC_POSTHOG_KEY=phc_xxxxx
-
-# Optional (if using these services)
-NEXT_PUBLIC_REVENUECAT_API_KEY=xxxxx
+BETTER_AUTH_SECRET=<same secret as the API>
+BETTER_AUTH_URL=https://yourdomain.com
 ```
 
-### Build Settings
+See `.env.example` for the full list (email, analytics, ads, OAuth, RevenueCat).
 
-```
-Build Command: cd ../.. && pnpm build --filter=@app/web
-Output Directory: .next
-Install Command: pnpm install
-```
+### Database migrations
 
-### Custom Domain
-
-1. Go to Settings > Domains
-2. Add your domain
-3. Update DNS records as instructed
-4. Wait for SSL certificate
-
-## API Deployment (Railway)
-
-### Initial Setup
-
-1. Create new project at [railway.app](https://railway.app)
-2. Connect GitHub repo
-3. Set root directory to `apps/api`
-
-### Environment Variables
-
-In Railway dashboard, add all API environment variables:
+Run migrations against your managed Postgres **before serving new code**:
 
 ```bash
-DATABASE_URL=<from-database-provider>
-BETTER_AUTH_SECRET=<generated-secret>
-BETTER_AUTH_URL=https://api.yourdomain.com
-TRUSTED_ORIGINS=https://yourdomain.com
-RESEND_API_KEY=re_xxxxx
-EMAIL_FROM_ADDRESS=hello@yourdomain.com
-POSTHOG_KEY=phc_xxxxx
-PORT=3030
-NODE_ENV=production
+DATABASE_URL=<production-url> pnpm db:migrate
 ```
 
-### Build Settings
+The API container also runs migrations on startup
+(`apps/api/scripts/start.sh`). For a controlled rollout, run the migration step
+explicitly in CI/CD and treat the container's startup migration as a safety net.
+Always back up the database before migrating.
 
-```
-Build Command: pnpm build --filter=@app/api
-Start Command: pnpm --filter=@app/api start
-```
+---
 
-### Custom Domain
+## Mobile (EAS) — separate track
 
-1. Go to Settings > Networking > Custom Domain
-2. Add `api.yourdomain.com`
-3. Add CNAME record pointing to Railway
-
-## Mobile Deployment (EAS)
-
-### Prerequisites
-
-1. Expo account at [expo.dev](https://expo.dev)
-2. Apple Developer account (for iOS)
-3. Google Play Console account (for Android)
-
-### Setup EAS
+Mobile does not ship with the containers. Build and submit with Expo EAS:
 
 ```bash
-# Install EAS CLI
 npm install -g eas-cli
-
-# Login to Expo
 eas login
-
-# Configure project
 cd apps/mobile
-eas build:configure
+
+eas build --platform all --profile production   # build store binaries
+eas submit --platform ios                        # submit to App Store
+eas submit --platform android                    # submit to Play Store
+eas update --branch production --message "JS-only fix"   # OTA update
 ```
 
-### Environment Variables
+Configure per-profile env (e.g. `EXPO_PUBLIC_API_URL`) in `apps/mobile/eas.json`
+so builds point at your production API.
 
-Create `apps/mobile/eas.json`:
+---
 
-```json
-{
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal",
-      "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.100:3030"
-      }
-    },
-    "preview": {
-      "distribution": "internal",
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-staging.yourdomain.com"
-      }
-    },
-    "production": {
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.yourdomain.com",
-        "EXPO_PUBLIC_POSTHOG_KEY": "phc_xxxxx",
-        "EXPO_PUBLIC_REVENUECAT_API_KEY_IOS": "appl_xxxxx",
-        "EXPO_PUBLIC_REVENUECAT_API_KEY_ANDROID": "goog_xxxxx"
-      }
-    }
-  },
-  "submit": {
-    "production": {}
-  }
-}
-```
+## Pre-deploy checklist
 
-### Build for Stores
-
-```bash
-# iOS App Store build
-eas build --platform ios --profile production
-
-# Android Play Store build
-eas build --platform android --profile production
-
-# Both platforms
-eas build --platform all --profile production
-```
-
-### Submit to Stores
-
-```bash
-# Submit to App Store
-eas submit --platform ios
-
-# Submit to Play Store
-eas submit --platform android
-```
-
-### OTA Updates
-
-For JavaScript-only changes (no native code):
-
-```bash
-eas update --branch production --message "Bug fix"
-```
-
-## CI/CD Pipeline
-
-### GitHub Actions Example
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: "pnpm"
-
-      - run: pnpm install
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
-
-  migrate:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: "pnpm"
-
-      - run: pnpm install
-      - run: pnpm db:migrate
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-  deploy-web:
-    needs: migrate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: amondnet/vercel-action@v25
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: "--prod"
-
-  deploy-api:
-    needs: migrate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: railwayapp/railway-action@v1
-        with:
-          token: ${{ secrets.RAILWAY_TOKEN }}
-          service: api
-```
-
-## Monitoring & Observability
-
-### PostHog Analytics
-
-Analytics is already configured. In production, ensure:
-
-1. Production API key is set (`NEXT_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_KEY`, `POSTHOG_KEY`)
-2. Verify events are being captured in PostHog dashboard
-3. Set up dashboards for key metrics
-
-### Error Tracking
-
-The `ErrorBoundary` components automatically capture React errors. Consider adding:
-
-```typescript
-// In API error handlers
-import { posthog } from "./plugins/posthog-analytics";
-
-posthog.capture("api_error", {
-  path: request.url,
-  method: request.method,
-  error: error.message,
-});
-```
-
-### Health Checks
-
-The API includes a health endpoint at `/health`:
-
-```bash
-curl https://api.yourdomain.com/health
-# {"status":"ok","timestamp":"2024-..."}
-```
-
-Use this for:
-
-- Load balancer health checks
-- Uptime monitoring (UptimeRobot, Pingdom)
-- CI/CD deployment verification
-
-## Rollback Procedures
-
-### Web (Vercel)
-
-1. Go to Deployments in Vercel dashboard
-2. Find the previous working deployment
-3. Click "..." > "Promote to Production"
-
-### API (Railway)
-
-1. Go to Deployments in Railway dashboard
-2. Click on previous successful deployment
-3. Click "Redeploy"
-
-### Mobile
-
-OTA updates can be rolled back:
-
-```bash
-# List recent updates
-eas update:list
-
-# Roll back by republishing previous update
-eas update:republish --group <previous-update-group-id>
-```
-
-For native code issues, submit a new build to stores.
-
-### Database
-
-1. Restore from backup (provider-specific)
-2. Or run reverse migration if available
-
-## Security Checklist
-
-- [ ] `BETTER_AUTH_SECRET` is unique and secure (32+ chars)
-- [ ] Database uses SSL (`?sslmode=require`)
-- [ ] `TRUSTED_ORIGINS` only includes your domains
-- [ ] No secrets in client-side environment variables
-- [ ] API rate limiting is enabled
-- [ ] CORS is properly configured
-- [ ] Email sender domain is verified in Resend
-
-## Troubleshooting
-
-### "Invalid origin" errors
-
-Check that `TRUSTED_ORIGINS` includes all your frontend URLs:
-
-```bash
-TRUSTED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com,https://app.yourdomain.com
-```
-
-### Database connection issues
-
-1. Verify connection string includes `?sslmode=require`
-2. Check if IP needs to be allowlisted
-3. Verify credentials are correct
-
-### Mobile app not connecting
-
-1. Ensure `EXPO_PUBLIC_API_URL` is set in EAS build profile
-2. Verify the API is accessible from mobile network
-3. Check for certificate issues with HTTPS
-
-### Emails not sending
-
-1. Verify `RESEND_API_KEY` is the live key (not test)
-2. Check sender domain is verified in Resend
-3. Look for errors in Resend dashboard
-
-## Next Steps
-
-- **[guides/ANALYTICS.md](./guides/ANALYTICS.md)** - Set up production dashboards
-- **[guides/MONITORING.md](./guides/MONITORING.md)** - Advanced observability
-- **[guides/SECURITY.md](./guides/SECURITY.md)** - Security hardening
+- [ ] `pnpm env:check` passes; all production env vars set in your secret store
+- [ ] `pnpm build`, `pnpm typecheck`, `pnpm test` pass
+- [ ] Database migrations applied against the managed Postgres
+- [ ] `.env` is **not** committed; `BETTER_AUTH_SECRET` is unique (32+ chars)
+- [ ] `DATABASE_URL` uses `?sslmode=require`; `TRUSTED_ORIGINS` lists only your domains
+- [ ] API health check passes: `curl https://api.yourdomain.com/health`

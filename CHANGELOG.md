@@ -12,7 +12,7 @@
 
 ### Features
 
-* huge changes adding novu for notification instead of one signal, have revenue cat and polar.sh for subscription, added claude and cursor skills, add a bunch of documentation tanks to the help of claude, and made a full admin, web, and mobile example with connecting api. Added betterAuth with Drizzle to Postgres/supabase, add Ads, added some logging and error tracking with posthog, add resend for emails, and added other examples ([d4a84fc](https://github.com/whyuascii/gluestack-universal-react-monorepo/commit/d4a84fcddba2a8433d13e2def8b9fcd5e96ef14c))
+* huge changes adding a self-hosted notification system (in-app inbox + push), have revenue cat and polar.sh for subscription, added claude and cursor skills, add a bunch of documentation tanks to the help of claude, and made a full admin, web, and mobile example with connecting api. Added betterAuth with Drizzle to Postgres/supabase, add Ads, added some logging and error tracking with posthog, add resend for emails, and added other examples ([d4a84fc](https://github.com/whyuascii/gluestack-universal-react-monorepo/commit/d4a84fcddba2a8433d13e2def8b9fcd5e96ef14c))
 
 
 ### Bug Fixes

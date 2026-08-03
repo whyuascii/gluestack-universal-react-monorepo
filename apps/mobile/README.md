@@ -149,7 +149,7 @@ This app uses shared packages:
 | `@app/i18n`          | `@app/i18n/mobile`        | i18next with AsyncStorage |
 | `@app/analytics`     | `@app/analytics/mobile`   | PostHog React Native      |
 | `@app/subscriptions` | RevenueCat                | In-app purchases          |
-| `@app/notifications` | Novu + Expo Push          | Push notifications        |
+| `@app/notifications` | Expo Push                 | Push notifications        |
 
 ## Building with EAS
 

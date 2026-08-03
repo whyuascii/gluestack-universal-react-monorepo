@@ -86,7 +86,7 @@ Skills are specialized agents with domain knowledge, tool restrictions, and focu
 
 | Skill               | What It Does                                    | How to Trigger                          |
 | ------------------- | ----------------------------------------------- | --------------------------------------- |
-| `build-feature`     | Orchestrates all agents for end-to-end delivery | "Build me a [feature]"                  |
+| `orchestrator`      | Orchestrates all agents for end-to-end delivery | "Build me a [feature]"                  |
 | `screen-builder`    | Creates screens across packages/ui + app routes | "Create a new [name] screen"            |
 | `building-features` | Reference guide for feature implementation      | "Add a [feature] with endpoints and UI" |
 | `frontend-designer` | Designs component specs before implementation   | "Design the UI for [feature]"           |
@@ -103,7 +103,7 @@ Skills are specialized agents with domain knowledge, tool restrictions, and focu
 
 ```
 I need to...
-├── Build a complete feature              → build-feature (orchestrator)
+├── Build a complete feature              → orchestrator
 ├── Create a screen with routes           → screen-builder
 ├── Design before implementing            → frontend-designer
 ├── Add API endpoints                     → backend-developer
@@ -565,7 +565,7 @@ cd ../my-app-billing
 git rebase main
 ```
 
-**Use the orchestrator in each worktree.** Within a single worktree, Claude's `build-feature` orchestrator handles the full pipeline (design → backend → frontend → tests → review) for that feature.
+**Use the orchestrator in each worktree.** Within a single worktree, Claude's `orchestrator` skill handles the full pipeline (design → backend → frontend → tests → review) for that feature.
 
 **Commit frequently in each worktree.** Small, focused commits make conflict resolution easier during the merge phase.
 
