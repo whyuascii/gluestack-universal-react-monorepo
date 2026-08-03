@@ -167,9 +167,21 @@ re-litigated here — if typecheck surfaces a break, it is fixed in theme #1.
   `apps/api/CLAUDE.md`, API/RBAC/notifications guides) with `services/`,
   `routes/<scope>/<domain>.routes.ts`, and enums SSOT. Grep-clean of stale `actions/` /
   `orpc-routes/` path references.
-- **#3 — PENDING** (marketing app): the last piece — a generic `apps/marketing` Next.js
-  static-export shell (light-deps rule, zero react-native-web, generic legal/product page
-  stubs). Additive and independent; spec'd when started.
+- **#3 — DONE**: `apps/marketing` — a generic Next.js 15 static-export shell
+  (`output: export`, zero react-native-web, light-deps only, `jsxImportSource: react`
+  override) with TODO-marked generic pages (landing/features/pricing/about/contact/faq/
+  download + privacy/terms/cookies), nav/footer/hero/cta/faq/legal components, cookie-consent
+  - PostHog-on-consent, and a `CLAUDE.md` documenting the light-deps rule. `pnpm install` +
+    `pnpm --filter @app/marketing typecheck` + `build` (emits `out/`, 15 routes) all green.
+    Full monorepo typecheck 18/18.
+
+## Program complete
+
+All five sub-projects done on `chore/shell-modernization` (16 code/doc commits + spec
+commits), working tree clean, full `pnpm typecheck` green (18/18) throughout. The base is
+now a cleaner generic shell: no `config→core-contract` cycle, enums SSOT, per-domain
+`services/` + `routes/`, docs that match the code, and a static-export marketing app.
+Nothing pushed — the branch awaits review/PR.
 
 ## #2 pre-scan notes (for when it starts)
 
