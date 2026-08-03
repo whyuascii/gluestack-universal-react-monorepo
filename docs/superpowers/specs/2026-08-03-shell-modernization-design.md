@@ -162,11 +162,14 @@ re-litigated here — if typecheck surfaces a break, it is fixed in theme #1.
   route files split into per-domain `<domain>.routes.ts` + slim assembly `index.ts`; shared
   admin auth chains extracted to `routes/admin/_auth.ts`. `pnpm --filter api build` + full
   `pnpm typecheck` green. Behavior/route-shapes unchanged.
-- **#4 — NEXT** (moved ahead of #3): #1/#2 changed the architecture, so the shell's own
-  skills (`building-features`, `backend-developer`), `CLAUDE.md`, and `.claude/rules/api.md`
-  still describe `actions/` + `orpc-routes/` and must be updated to match (`services/`,
-  `routes/<scope>/<domain>.routes.ts`, enums SSOT) or they will mislead future agents.
-- **#3 — PENDING** (marketing app), spec'd when reached.
+- **#4 — DONE** (done ahead of #3): aligned 13 doc/skill/rule files (CLAUDE.md,
+  `.claude/rules/api.md`, `backend-developer`, `building-features`, `new-endpoint`,
+  `apps/api/CLAUDE.md`, API/RBAC/notifications guides) with `services/`,
+  `routes/<scope>/<domain>.routes.ts`, and enums SSOT. Grep-clean of stale `actions/` /
+  `orpc-routes/` path references.
+- **#3 — PENDING** (marketing app): the last piece — a generic `apps/marketing` Next.js
+  static-export shell (light-deps rule, zero react-native-web, generic legal/product page
+  stubs). Additive and independent; spec'd when started.
 
 ## #2 pre-scan notes (for when it starts)
 
