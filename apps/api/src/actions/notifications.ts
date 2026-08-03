@@ -6,14 +6,15 @@
  * Publishes SSE events for real-time sync across clients.
  */
 
-import { NotificationQueries } from "@app/database";
 import {
-  upsertNotificationTarget,
-  getPushProvider,
-  getProviderType,
-  generateSubscriberHash,
-  getNovuAppId,
-} from "@app/notifications/server";
+  NotificationQueries,
+  db,
+  notificationTargets,
+  notifications,
+  eq,
+  type Notification,
+} from "@app/database";
+import { upsertNotificationTarget, getProviderType } from "@app/notifications/server";
 import type { AuthContext } from "../middleware";
 import { notificationStream } from "../lib/notification-stream";
 
@@ -30,14 +31,20 @@ interface ArchiveInput {
   notificationId: string;
 }
 
+interface WebPushSubscriptionInput {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
 interface RegisterPushTokenInput {
-  token: string;
-  platform: "ios" | "android";
+  token?: string;
+  platform: "ios" | "android" | "web";
   isExpoPushToken?: boolean;
+  webPushSubscription?: WebPushSubscriptionInput;
 }
 
 interface RemovePushTokenInput {
-  platform: "ios" | "android";
+  platform: "ios" | "android" | "web";
 }
 
 export class NotificationActions {
@@ -90,61 +97,41 @@ export class NotificationActions {
   }
 
   /**
-   * Send a test in-app notification to the current user
-   * Uses Novu to send a test notification that appears in the Novu client SDK
+   * Send a test in-app notification to the current user.
+   *
+   * Writes a row to the self-hosted inbox and publishes it on the SSE stream so
+   * the Bell/Inbox UI shows it live. No external notification service is involved.
    */
   static async sendTestNotification(
     context: AuthContext
   ): Promise<{ success: boolean; messageId?: string; error?: string; configured: boolean }> {
     const userId = context.user.id;
 
-    // Check if Novu is configured
-    const secretKey = process.env.NOVU_SECRET_KEY;
-
-    if (!secretKey) {
-      return {
-        success: false,
-        configured: false,
-        error: "Novu is not configured. Set NOVU_SECRET_KEY environment variable.",
-      };
-    }
-
     try {
-      const provider = getPushProvider();
-
-      // Ensure user is identified as subscriber
-      await provider.identifySubscriber({
-        userId,
-        email: context.user.email,
-        firstName: context.user.name?.split(" ")[0],
-        lastName: context.user.name?.split(" ").slice(1).join(" "),
-      });
-
-      // Send test in-app notification via provider
-      // This will be delivered to the Novu client SDK (NovuProvider) via WebSocket
-      const result = await provider.sendInApp({
-        userId,
-        title: "Test In-App Notification",
-        body: "This is a test in-app notification. If you see this, Novu is working correctly!",
-        type: "test",
-        data: {
+      const [notification] = await db
+        .insert(notifications)
+        .values({
+          recipientUserId: userId,
+          actorUserId: userId,
           type: "test",
-          timestamp: new Date().toISOString(),
-        },
-      });
+          title: "Test Notification",
+          body: "This is a test notification. If you can see it, the in-app inbox is working.",
+          deepLink: "/dashboard",
+          data: { type: "test", timestamp: new Date().toISOString() },
+        })
+        .returning();
 
-      if (!result.success) {
-        return {
-          success: false,
-          configured: true,
-          error: result.error || "Failed to send test notification",
-        };
+      if (!notification) {
+        return { success: false, configured: true, error: "Failed to create test notification" };
       }
+
+      // Push to SSE stream for real-time delivery
+      notificationStream.publish(userId, notification as Notification);
 
       return {
         success: true,
         configured: true,
-        messageId: result.messageId || undefined,
+        messageId: notification.id,
       };
     } catch (error) {
       console.error("[Notifications] Failed to send test notification");
@@ -161,35 +148,35 @@ export class NotificationActions {
   // =========================================================================
 
   /**
-   * Register a push token for the current user
-   * Stores the token in database and registers with Novu for push delivery
+   * Register a push target for the current user.
+   *
+   * - "ios" / "android": stores the Expo push token in notification_targets.
+   * - "web": stores the VAPID web push subscription in notification_targets.
+   *
+   * The better-notify delivery layer resolves these targets from the DB when
+   * sending; there is no external subscriber store to register with.
    */
   static async registerPushToken(input: RegisterPushTokenInput, context: AuthContext) {
     const userId = context.user.id;
 
     try {
-      const provider = getPushProvider();
-
-      // Identify subscriber with provider
-      await provider.identifySubscriber({
-        userId,
-        email: context.user.email,
-        firstName: context.user.name?.split(" ")[0],
-        lastName: context.user.name?.split(" ").slice(1).join(" "),
-      });
-
-      // Register credentials with provider
-      await provider.setCredentials(userId, {
-        platform: input.platform,
-        token: input.token,
-        expoPushToken: input.isExpoPushToken ? input.token : undefined,
-      });
-
-      // Store token in our database
-      await upsertNotificationTarget(userId, {
-        expoPushToken: input.isExpoPushToken ? input.token : undefined,
-        lastActiveAt: new Date(),
-      });
+      if (input.platform === "web") {
+        if (!input.webPushSubscription) {
+          throw new Error("webPushSubscription is required for platform 'web'");
+        }
+        await upsertNotificationTarget(userId, {
+          webPushSubscription: input.webPushSubscription,
+          lastActiveAt: new Date(),
+        });
+      } else {
+        if (!input.token) {
+          throw new Error("token is required for platform 'ios' or 'android'");
+        }
+        await upsertNotificationTarget(userId, {
+          expoPushToken: input.token,
+          lastActiveAt: new Date(),
+        });
+      }
 
       return { success: true };
     } catch (error) {
@@ -199,41 +186,34 @@ export class NotificationActions {
   }
 
   /**
-   * Remove push token for the current user
+   * Remove a push target for the current user.
+   *
+   * Clears the Expo push token or the web push subscription in the DB.
    */
   static async removePushToken(input: RemovePushTokenInput, context: AuthContext) {
     const userId = context.user.id;
 
     try {
-      const provider = getPushProvider();
-
-      // Remove credentials from provider
-      await provider.removeCredentials(userId, input.platform);
-
-      // Clear token in our database
-      await upsertNotificationTarget(userId, {
-        expoPushToken: undefined,
+      const target = await db.query.notificationTargets.findFirst({
+        where: eq(notificationTargets.userId, userId),
       });
+
+      if (target) {
+        await db
+          .update(notificationTargets)
+          .set(
+            input.platform === "web"
+              ? { webPushSubscription: null, updatedAt: new Date() }
+              : { expoPushToken: null, updatedAt: new Date() }
+          )
+          .where(eq(notificationTargets.id, target.id));
+      }
 
       return { success: true };
     } catch (error) {
       console.error("[Notifications] Failed to remove push token");
       throw error;
     }
-  }
-
-  /**
-   * Get subscriber hash for client-side Novu authentication
-   * The hash proves the subscriber ID was issued by our server
-   */
-  static async getSubscriberHash(context: AuthContext) {
-    const userId = context.user.id;
-    const hash = generateSubscriberHash(userId);
-
-    return {
-      subscriberId: userId,
-      subscriberHash: hash,
-    };
   }
 
   /**
@@ -244,7 +224,7 @@ export class NotificationActions {
 
     return {
       provider,
-      appId: provider === "novu" ? getNovuAppId() : "",
+      appId: "",
     };
   }
 }

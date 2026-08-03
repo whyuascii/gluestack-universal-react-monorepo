@@ -2,27 +2,20 @@
  * Notification Configuration Module
  *
  * Stack:
- * - Novu: In-app notifications + push orchestration
- * - Expo Push: Mobile push via Firebase/APNs
- * - Resend: Email delivery (separate @app/mailer package)
+ * - better-notify: delivery layer (Expo push, VAPID web push, Resend email)
+ * - Self-hosted in-app feed: DB inbox + SSE stream
+ * - @app/mailer: transactional auth emails (separate package)
  */
 
-// Novu configuration
 export {
-  getNovuServerConfig,
-  getNovuClientConfig,
-  generateSubscriberHash,
-  getNovuSecretKey,
-  getNovuAppId,
-  getNovuBaseUrl,
-  isNovuConfigured,
+  NotificationRoutes,
   getTenantTopicKey,
+  getTenantIdFromTopicKey,
   createSubscriberData,
-  NovuWorkflows,
-} from "./novu";
-export type {
-  NovuServerConfig,
-  NovuClientConfig,
-  NovuEnvironmentConfig,
-  NovuSubscriberData,
-} from "./novu";
+  getResendConfig,
+  getVapidConfig,
+  isVapidConfigured,
+  getExpoAccessToken,
+  isBetterNotifyConfigured,
+} from "./notifications";
+export type { NotificationRoute, SubscriberData, ResendConfig, VapidConfig } from "./notifications";

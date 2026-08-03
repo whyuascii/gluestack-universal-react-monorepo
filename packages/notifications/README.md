@@ -1,10 +1,13 @@
 # @app/notifications
 
-Cross-platform notification management with unified components, hooks, and server-side utilities.
+Cross-platform notification management with unified components, hooks, and
+server-side utilities. Fully self-hosted: the in-app inbox lives in PostgreSQL and
+streams over SSE, and the send layer (email + push) is the **better-notify**
+library plus Expo Push. No third-party inbox SaaS, no external workflow engine.
 
-- **UI Components:** NotificationBell, NotificationInbox, NotificationList, NotificationItem
+- **UI Components:** NotificationBell, NotificationsInbox, NotificationList, NotificationItem
 - **Client Hooks:** useNotificationList, useUnreadCount, useNotificationStream
-- **Server:** Novu workflows, push providers, database operations
+- **Server:** `notify()`, push providers (better-notify / Expo), database operations
 
 ## Architecture
 
@@ -13,21 +16,29 @@ Cross-platform notification management with unified components, hooks, and serve
 │                        Clients                               │
 ├─────────────────────────────┬───────────────────────────────┤
 │           Web               │           Mobile              │
-│   @novu/react (WebSocket)   │     Polling + Expo Push       │
+│   SSE stream + web push     │     SSE/poll + Expo Push      │
 └─────────────┬───────────────┴───────────────┬───────────────┘
               │                               │
               ▼                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                   API Server                                 │
-│  notify() → Novu workflow → in-app + push + email           │
+│  notify() → persist to inbox → fan-out:                     │
+│    • SSE (GET /api/notifications/stream) → in-app            │
+│    • better-notify → Resend email + VAPID web push          │
+│    • expo-server-sdk → mobile push                          │
 └─────────────────────────────────────────────────────────────┘
               │
               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                   Database                                   │
-│  notifications, notification_targets, notification_prefs    │
+│                   Database (source of truth)                 │
+│  notifications, notification_targets,                        │
+│  notification_preferences, notification_deliveries           │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+The push side sits behind a provider-agnostic `PushProvider` interface, selected
+by `NOTIFICATION_PROVIDER` (`"betternotify"` default | `"none"`). i18n is resolved
+server-side into a pre-translated `title`/`body` before persistence and delivery.
 
 ## Quick Start
 
@@ -37,7 +48,7 @@ Cross-platform notification management with unified components, hooks, and serve
 import {
   // Components
   NotificationBell,
-  NotificationInbox,
+  NotificationsInbox,
   // Hooks
   useNotificationList,
   useUnreadCount,
@@ -70,7 +81,7 @@ function NotificationsModal() {
   const { mutate: markAsRead } = useMarkAsRead();
 
   return (
-    <NotificationInbox
+    <NotificationsInbox
       notifications={data?.notifications ?? []}
       isLoading={isLoading}
       onMarkAsRead={markAsRead}
@@ -93,26 +104,27 @@ function NotificationListener() {
 
 ### Server-Side (API)
 
+`notify()` persists the notification, respects the recipient's per-tenant
+preferences, and fans it out across channels.
+
 ```typescript
-import {
-  notify,
-  getPushProvider,
-  allWorkflows,
-  getInbox,
-  markAsRead,
-} from "@app/notifications/server";
+import { notify, getPushProvider, getInbox, markAsRead } from "@app/notifications/server";
 
 // Send a notification
 await notify({
-  workflow: "welcome",
-  to: { subscriberId: userId },
-  payload: { userName: "Alice" },
+  recipientUserId: userId,
+  tenantId,
+  type: "member_joined",
+  title: "New member joined!",
+  body: "Alice joined your group.",
+  deepLink: "/nest/" + tenantId,
+  data: { userName: "Alice" },
 });
 
 // Get user's inbox
 const inbox = await getInbox(userId, { limit: 20 });
 
-// Send push notification
+// Send a push notification directly
 const provider = getPushProvider();
 await provider.sendPush({
   userId,
@@ -123,13 +135,28 @@ await provider.sendPush({
 
 ## Environment Variables
 
+All optional - the inbox + SSE stream work with none set. They only enable
+outbound delivery.
+
 ```bash
-# Novu
-NOVU_SECRET_KEY=xxx
-NOVU_APP_ID=xxx
-NEXT_PUBLIC_NOVU_APP_ID=xxx
-EXPO_PUBLIC_NOVU_APP_ID=xxx
+# Provider selection (default betternotify; "none" disables delivery)
+NOTIFICATION_PROVIDER=betternotify
+
+# Notification email sender (email itself uses RESEND_API_KEY)
+NOTIFICATION_FROM_EMAIL=notifications@example.com
+NOTIFICATION_FROM_NAME="My App"
+
+# Web push (VAPID) - generate with: npx web-push generate-vapid-keys
+VAPID_PUBLIC_KEY=xxx
+VAPID_PRIVATE_KEY=xxx
+VAPID_SUBJECT=mailto:you@example.com
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=xxx   # same as VAPID_PUBLIC_KEY (browser subscribe)
+
+# Mobile push (Expo) - optional access token for receipts/limits
+EXPO_ACCESS_TOKEN=xxx
 ```
+
+better-notify is a library, not a service - it needs no API key of its own.
 
 ## Exports
 
@@ -141,14 +168,13 @@ import {
   NotificationBell,
   NotificationItem,
   NotificationList,
-  NotificationInbox,
+  NotificationsInbox,
 } from "@app/notifications";
 
 // Hooks
 import {
   useNotificationList,
   useUnreadCount,
-  useSubscriberHash,
   useMarkAsRead,
   useMarkAllAsRead,
   useArchiveNotification,
@@ -183,74 +209,29 @@ import {
   upsertPreferences,
 } from "@app/notifications/server";
 
-// Push providers
+// Push providers (better-notify + Expo, selected by NOTIFICATION_PROVIDER)
 import {
   getPushProvider,
   initializePushProvider,
   createTenantTopic,
   notifyTenant,
 } from "@app/notifications/server";
-
-// Novu workflows
-import {
-  allWorkflows,
-  welcomeWorkflow,
-  inviteReceivedWorkflow,
-  // ... 20+ workflows
-} from "@app/notifications/server";
-
-// Fastify integration
-import { createNovuBridgePlugin } from "@app/notifications/server";
 ```
 
-## Novu Workflows
+## Database Tables
 
-20 pre-built workflows for common notification scenarios:
+| Table                      | Purpose                                                     |
+| -------------------------- | ----------------------------------------------------------- |
+| `notifications`            | Inbox rows (source of truth)                                |
+| `notification_targets`     | Per-device push registration (Expo token / web push sub)    |
+| `notification_preferences` | Per-user, per-tenant channel toggles (inApp / push / email) |
+| `notification_deliveries`  | Per-channel delivery status + failure reasons               |
 
-| Category      | Workflows                                          |
-| ------------- | -------------------------------------------------- |
-| Generic       | `push-notification`, `in-app-notification`         |
-| Onboarding    | `welcome`                                          |
-| Social        | `invite-received`, `member-joined`                 |
-| Tasks         | `todo-assigned`, `todo-nudge`, `todo-completed`    |
-| Events        | `event-created`, `event-reminder`, `event-changed` |
-| Alerts        | `limit-alert`, `achievement`, `survey-created`     |
-| Engagement    | `weekly-summary`, `reminder`                       |
-| Communication | `direct-message`, `milestone`, `kudos-sent`        |
-| System        | `settings-changed`                                 |
+## Real-Time (SSE)
 
-### Testing Workflows
-
-```bash
-# Start API server
-pnpm --filter api dev
-
-# Run Novu Dev Studio
-npx novu@latest dev --port 3030 --route /api/novu
-
-# Open http://localhost:2022
-```
-
-### Adding a Workflow
-
-1. Define in `src/workflows/definitions.ts`:
-
-```typescript
-export const myWorkflow = workflow(
-  "my-workflow",
-  async ({ step, payload }) => {
-    await step.inApp("in-app", async () => ({
-      subject: payload.title,
-      body: payload.message,
-    }));
-  },
-  { payloadSchema: mySchema }
-);
-```
-
-2. Export in `src/workflows/index.ts`
-3. Add ID to `src/workflows/types.ts`
-4. Restart API server
+`GET /api/notifications/stream` is an in-memory SSE endpoint that pushes new
+notifications to connected clients. It assumes a single API process; scaling to
+multiple instances requires a shared pub/sub (e.g. Redis) behind the stream.
 
 ## Related
 

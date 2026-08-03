@@ -34,7 +34,7 @@
     },
     "notifications": {
       "title": "Notificaciones en Tiempo Real",
-      "description": "Notificaciones Novu en tiempo real",
+      "description": "Notificaciones en tiempo real",
       "action": "Enviar Prueba",
       "sending": "Enviando...",
       "sent": "Enviado!",

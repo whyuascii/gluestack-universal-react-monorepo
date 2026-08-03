@@ -7,7 +7,7 @@
  * Uses @app/notifications for:
  * - Inbox persistence
  * - User preference checking
- * - Push notification delivery (Novu + Expo Push)
+ * - Push notification delivery (better-notify + Expo Push)
  * - Smart batching
  * - Topic management for multi-tenant broadcasts
  */

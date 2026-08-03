@@ -27,6 +27,18 @@ export const NotificationSchema = z.object({
 
 export type NotificationResponse = z.infer<typeof NotificationSchema>;
 
+/**
+ * Web push (VAPID) subscription payload, as produced by the browser
+ * PushManager.subscribe() call. Sent when registering a "web" push target.
+ */
+export const WebPushSubscriptionInputSchema = z.object({
+  endpoint: z.string().min(1),
+  keys: z.object({
+    p256dh: z.string().min(1),
+    auth: z.string().min(1),
+  }),
+});
+
 // =============================================================================
 // Notifications Contract
 // =============================================================================
@@ -129,9 +141,12 @@ export const notificationsContract = {
     .route({ method: "POST", path: "/private/notifications/push-token" })
     .input(
       z.object({
-        token: z.string().min(1),
-        platform: z.enum(["ios", "android"]),
+        // Expo push token (mobile) — required for platform "ios" / "android".
+        token: z.string().min(1).optional(),
+        platform: z.enum(["ios", "android", "web"]),
         isExpoPushToken: z.boolean().optional(),
+        // Web push (VAPID) subscription — required for platform "web".
+        webPushSubscription: WebPushSubscriptionInputSchema.optional(),
       })
     )
     .output(
@@ -148,7 +163,7 @@ export const notificationsContract = {
     .route({ method: "DELETE", path: "/private/notifications/push-token" })
     .input(
       z.object({
-        platform: z.enum(["ios", "android"]),
+        platform: z.enum(["ios", "android", "web"]),
       })
     )
     .output(
@@ -160,23 +175,11 @@ export const notificationsContract = {
       UNAUTHORIZED: {},
     }),
 
-  getSubscriberHash: oc
-    .route({ method: "GET", path: "/private/notifications/subscriber-hash" })
-    .output(
-      z.object({
-        subscriberId: z.string(),
-        subscriberHash: z.string(),
-      })
-    )
-    .errors({
-      UNAUTHORIZED: {},
-    }),
-
   getProviderConfig: oc
     .route({ method: "GET", path: "/private/notifications/provider-config" })
     .output(
       z.object({
-        provider: z.enum(["novu", "none"]),
+        provider: z.enum(["betternotify", "none"]),
         appId: z.string(),
       })
     )

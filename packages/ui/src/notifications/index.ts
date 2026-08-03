@@ -5,5 +5,5 @@
  * Web uses modal overlay, mobile uses full-screen presentation.
  */
 
-export { NovuNotifications, type NovuNotificationsProps } from "./NovuNotifications";
+export { NotificationsInbox, type NotificationsInboxProps } from "./NotificationsInbox";
 export { NotificationInboxContent } from "./NotificationInboxContent";

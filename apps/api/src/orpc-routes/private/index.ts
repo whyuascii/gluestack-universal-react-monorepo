@@ -320,12 +320,6 @@ const notificationsRemovePushToken = os.private.notifications.removePushToken
     return NotificationActions.removePushToken(input, context);
   });
 
-const notificationsGetSubscriberHash = os.private.notifications.getSubscriberHash
-  .use(authMiddleware)
-  .handler(async ({ context }) => {
-    return NotificationActions.getSubscriberHash(context);
-  });
-
 const notificationsGetProviderConfig = os.private.notifications.getProviderConfig
   .use(authMiddleware)
   .handler(async ({ context }) => {
@@ -467,7 +461,6 @@ export const privateRoutes = {
     sendTestNotification: notificationsSendTestNotification,
     registerPushToken: notificationsRegisterPushToken,
     removePushToken: notificationsRemovePushToken,
-    getSubscriberHash: notificationsGetSubscriberHash,
     getProviderConfig: notificationsGetProviderConfig,
   },
   billing: {

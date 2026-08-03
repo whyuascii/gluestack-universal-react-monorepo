@@ -109,7 +109,7 @@ export default function PrivacyPolicyPage() {
           <strong>RevenueCat</strong> - Subscription management
         </li>
         <li>
-          <strong>Novu</strong> - Notification delivery
+          <strong>better-notify</strong> - Notification delivery
         </li>
       </ul>
 

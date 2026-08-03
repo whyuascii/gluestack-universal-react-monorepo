@@ -34,7 +34,7 @@
     },
     "notifications": {
       "title": "In-App Notifications",
-      "description": "Novu real-time notifications",
+      "description": "Real-time notifications",
       "action": "Send Test",
       "sending": "Sending...",
       "sent": "Sent!",

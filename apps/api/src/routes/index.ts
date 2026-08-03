@@ -14,6 +14,17 @@ import { registerSubscriptionWebhooks } from "./webhooks/subscriptions";
 const attachAllHandlers = (fastify: FastifyInstance) => {
   // Register subscription webhook routes (Polar, RevenueCat, etc.)
   registerSubscriptionWebhooks(fastify);
+
+  /**
+   * Liveness/health check
+   *
+   * GET /health -> 200 { status: "ok" }
+   *
+   * A dependency-free endpoint for container/orchestrator health probes
+   * (docker-compose, ECS, Fly, Render, Kubernetes, load balancers).
+   * Keep it cheap: do not touch the DB here.
+   */
+  fastify.get("/health", () => ({ status: "ok" }));
   /**
    * SSE endpoint for real-time notifications
    *

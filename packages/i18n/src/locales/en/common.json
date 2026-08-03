@@ -66,7 +66,7 @@
     },
     "notifications": {
       "title": "Notifications",
-      "description": "Novu for in-app inbox and Expo Push for mobile notifications."
+      "description": "Self-hosted in-app inbox with real-time updates, email, and mobile push notifications."
     }
   },
   "pricing": {

@@ -16,7 +16,6 @@ export const NOTIFICATION_QUERY_KEYS = {
   all: ["notifications"] as const,
   inbox: (limit?: number) => [...NOTIFICATION_QUERY_KEYS.all, "inbox", limit] as const,
   unreadCount: () => [...NOTIFICATION_QUERY_KEYS.all, "unread-count"] as const,
-  subscriberHash: () => [...NOTIFICATION_QUERY_KEYS.all, "subscriber-hash"] as const,
 };
 
 // =============================================================================
@@ -129,19 +128,6 @@ export function useUnreadCount(options: UseUnreadCountOptions = {}) {
     enabled,
     refetchInterval: pollingInterval,
     staleTime: 10000,
-  });
-}
-
-/**
- * Hook to fetch the Novu subscriber hash for secure client authentication
- */
-export function useSubscriberHash(options?: { enabled?: boolean }) {
-  return useQuery({
-    ...notificationOrpc.private.notifications.getSubscriberHash.queryOptions(),
-    queryKey: NOTIFICATION_QUERY_KEYS.subscriberHash(),
-    enabled: options?.enabled ?? true,
-    staleTime: 1000 * 60 * 60, // Cache for 1 hour
-    gcTime: 1000 * 60 * 60 * 24, // Keep in cache for 24 hours
   });
 }
 

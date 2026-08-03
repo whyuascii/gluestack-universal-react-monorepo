@@ -2,7 +2,7 @@
  * Marketing Notification Service
  *
  * Handles marketing campaigns and announcements.
- * Uses the provider system (Novu) for delivery.
+ * Uses the provider system (better-notify) for delivery.
  */
 
 import type { MarketingNotification } from "../types";

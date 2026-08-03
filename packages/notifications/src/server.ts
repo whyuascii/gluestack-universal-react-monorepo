@@ -43,7 +43,7 @@ export {
   logDelivery,
 } from "./db";
 
-// Push Provider System (new)
+// Push Provider System (better-notify delivery layer)
 export {
   // Factory functions
   initializePushProvider,
@@ -56,15 +56,16 @@ export {
   addUserToTenant,
   removeUserFromTenant,
   notifyTenant,
-  // Novu config
-  getNovuServerConfig,
-  getNovuClientConfig,
-  generateSubscriberHash,
-  isNovuConfigured,
-  getNovuAppId,
+  // Notification config
   getTenantTopicKey,
+  getTenantIdFromTopicKey,
   createSubscriberData,
-  NovuWorkflows,
+  getResendConfig,
+  getVapidConfig,
+  isVapidConfigured,
+  getExpoAccessToken,
+  isBetterNotifyConfigured,
+  NotificationRoutes,
 } from "./providers/push";
 
 // Push Provider Types
@@ -76,9 +77,10 @@ export type {
   PushCredentials,
   SendPushParams,
   SendPushResult,
-  NovuServerConfig,
-  NovuClientConfig,
-  NovuSubscriberData,
+  SubscriberData,
+  ResendConfig,
+  VapidConfig,
+  NotificationRoute,
 } from "./providers/push";
 
 // Re-export types from database
@@ -92,43 +94,5 @@ export type {
   DeliveryStatus,
 } from "@app/database";
 
-// Novu Workflows (code-first definitions)
-export {
-  // All workflows array
-  allWorkflows,
-  workflowMap,
-  workflowIds,
-  // Individual workflows
-  pushNotificationWorkflow,
-  inAppNotificationWorkflow,
-  welcomeWorkflow,
-  inviteReceivedWorkflow,
-  memberJoinedWorkflow,
-  todoAssignedWorkflow,
-  todoNudgeWorkflow,
-  todoCompletedWorkflow,
-  eventCreatedWorkflow,
-  eventReminderWorkflow,
-  eventChangedWorkflow,
-  limitAlertWorkflow,
-  achievementWorkflow,
-  surveyCreatedWorkflow,
-  weeklySummaryWorkflow,
-  reminderWorkflow,
-  directMessageWorkflow,
-  milestoneWorkflow,
-  kudosSentWorkflow,
-  settingsChangedWorkflow,
-} from "./workflows";
-
-export type { WorkflowId } from "./workflows";
-
-// Workflow server integration
-export {
-  createNovuBridgePlugin,
-  createNovuHandler,
-  syncWorkflows,
-  getWorkflowStats,
-} from "./workflows/serve";
-
-export type { NovuBridgeOptions } from "./workflows/serve";
+// Delivery-layer helpers for resolving push targets
+export { getExpoPushTokens, invalidateExpoPushToken, getWebPushSubscriptions } from "./db/targets";

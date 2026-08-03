@@ -27,9 +27,11 @@ export {
   NotificationTargetSchema,
   InsertNotificationTargetSchema,
   UpdateNotificationTargetSchema,
+  WebPushSubscriptionSchema,
   type NotificationTarget,
   type InsertNotificationTarget,
   type UpdateNotificationTarget,
+  type WebPushSubscription,
 } from "./notification-target.dto";
 
 export {

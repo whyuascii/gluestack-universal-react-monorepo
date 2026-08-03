@@ -281,7 +281,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ session }) => 
         <IntegrationCard
           title={t("integrations.notifications.title")}
           description={t("integrations.notifications.description")}
-          provider={integrationStatus?.notifications?.provider || "Novu"}
+          provider={integrationStatus?.notifications?.provider || "better-notify"}
           configured={integrationStatus?.notifications?.configured ?? false}
           actionLabel={t("integrations.notifications.action")}
           loadingLabel={t("integrations.notifications.sending")}

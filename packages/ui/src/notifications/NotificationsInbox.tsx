@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * NovuNotifications Component
+ * NotificationsInbox Component
  *
- * Unified notification system for web and mobile.
+ * Unified notification system for web and mobile. Reads the self-hosted inbox
+ * through the API (DB hooks), no external notification SDK.
  * - Web: Bell icon triggers centered modal overlay
  * - Mobile: Bell icon triggers full-screen inbox
  */
@@ -22,7 +23,7 @@ import { NotificationInboxContent } from "./NotificationInboxContent";
 const isWeb = Platform.OS === "web";
 const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
-export interface NovuNotificationsProps {
+export interface NotificationsInboxProps {
   bellSize?: "sm" | "md" | "lg";
 }
 
@@ -104,7 +105,7 @@ function AnimatedBadge({ count }: { count: number }) {
   );
 }
 
-export function NovuNotifications({ bellSize = "md" }: NovuNotificationsProps) {
+export function NotificationsInbox({ bellSize = "md" }: NotificationsInboxProps) {
   const [isOpen, setIsOpen] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(isWeb ? 20 : screenWidth)).current;
@@ -342,4 +343,4 @@ export function NovuNotifications({ bellSize = "md" }: NovuNotificationsProps) {
   );
 }
 
-export default NovuNotifications;
+export default NotificationsInbox;

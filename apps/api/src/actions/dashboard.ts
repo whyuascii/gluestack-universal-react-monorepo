@@ -42,8 +42,8 @@ export class DashboardActions {
         provider: "PostHog",
       },
       notifications: {
-        configured: !!process.env.NOVU_SECRET_KEY,
-        provider: "Novu",
+        configured: (process.env.NOTIFICATION_PROVIDER ?? "betternotify") !== "none",
+        provider: "better-notify",
       },
       subscriptions: {
         configured: !!(
@@ -89,10 +89,6 @@ export class DashboardActions {
 
   static async sendTestNotification(context: AuthContext): Promise<TestResult> {
     const currentUser = context.user;
-
-    if (!process.env.NOVU_SECRET_KEY) {
-      return { success: false, message: "Notification service not configured" };
-    }
 
     try {
       // Create a test notification in the database

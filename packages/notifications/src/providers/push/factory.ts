@@ -2,11 +2,11 @@
  * Push Provider Factory
  *
  * Creates and manages the singleton push provider instance.
- * Uses feature flag to determine which provider to use.
+ * Uses NOTIFICATION_PROVIDER to determine which provider to use.
  */
 
-import type { PushProvider, PushProviderConfig, PushProviderType } from "./types";
 import { NoOpPushProvider } from "./noop";
+import type { PushProvider, PushProviderConfig, PushProviderType } from "./types";
 
 /**
  * Singleton provider instance
@@ -19,17 +19,13 @@ let currentProvider: PushProvider | null = null;
 export function getProviderType(): PushProviderType {
   const envProvider = process.env.NOTIFICATION_PROVIDER;
 
-  if (envProvider && ["novu", "none"].includes(envProvider)) {
+  if (envProvider && ["betternotify", "none"].includes(envProvider)) {
     return envProvider as PushProviderType;
   }
 
-  // Default: check for Novu configuration
-  if (process.env.NOVU_SECRET_KEY) {
-    return "novu";
-  }
-
-  // No provider configured
-  return "none";
+  // Default: better-notify. Expo push works with stored tokens alone; Resend and
+  // VAPID transports fail open when their env vars are unset.
+  return "betternotify";
 }
 
 /**
@@ -37,10 +33,10 @@ export function getProviderType(): PushProviderType {
  */
 async function createProvider(type: PushProviderType): Promise<PushProvider> {
   switch (type) {
-    case "novu": {
-      // Dynamic import to avoid loading Novu SDK when not needed
-      const { NovuPushProvider } = await import("./novu");
-      return new NovuPushProvider();
+    case "betternotify": {
+      // Dynamic import to avoid loading the delivery layer when not needed
+      const { BetterNotifyPushProvider } = await import("./betternotify");
+      return new BetterNotifyPushProvider();
     }
     case "none":
     default:
@@ -53,12 +49,13 @@ async function createProvider(type: PushProviderType): Promise<PushProvider> {
  */
 function getProviderConfig(type: PushProviderType): PushProviderConfig {
   switch (type) {
-    case "novu":
+    case "betternotify":
       return {
-        apiKey: process.env.NOVU_SECRET_KEY || "",
-        appId: process.env.NOVU_APP_ID || "",
+        // The delivery layer reads its own env (RESEND_API_KEY, VAPID_*, EXPO_*)
+        // inside the provider; no single API key is required here.
+        apiKey: "",
+        appId: "",
         environment: process.env.NODE_ENV === "production" ? "production" : "development",
-        baseUrl: process.env.NOVU_BASE_URL, // Optional for EU/self-hosted
       };
     case "none":
     default:

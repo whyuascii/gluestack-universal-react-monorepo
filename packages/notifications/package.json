@@ -1,12 +1,12 @@
 {
   "name": "@app/notifications",
   "version": "0.0.0",
-  "description": "Cross-platform notification management with Novu for in-app and Expo Push for mobile notifications",
+  "description": "Cross-platform notification management with better-notify for delivery and Expo Push for mobile notifications",
   "keywords": [
     "notifications",
-    "novu",
+    "better-notify",
     "expo-push",
-    "firebase",
+    "vapid",
     "push-notifications",
     "in-app-notifications",
     "react",
@@ -26,14 +26,6 @@
     "./server": {
       "types": "./src/server.ts",
       "default": "./dist/server.js"
-    },
-    "./workflows": {
-      "types": "./src/workflows/index.ts",
-      "default": "./dist/workflows/index.js"
-    },
-    "./workflows/serve": {
-      "types": "./src/workflows/serve.ts",
-      "default": "./dist/workflows/serve.js"
     }
   },
   "files": [
@@ -53,8 +45,11 @@
   "dependencies": {
     "@app/core-contract": "workspace:*",
     "@app/database": "workspace:*",
-    "@novu/api": "^2.0.0",
-    "@novu/framework": "^2.9.0",
+    "@betternotify/core": "^1.0.0-beta.10",
+    "@betternotify/email": "^1.0.0-beta.6",
+    "@betternotify/resend": "^1.0.0-beta.6",
+    "@betternotify/webpush": "^1.0.0-beta.6",
+    "expo-server-sdk": "^6.1.0",
     "@orpc/client": "^1.5.0",
     "@orpc/contract": "^1.5.0",
     "@orpc/openapi-client": "^1.5.0",

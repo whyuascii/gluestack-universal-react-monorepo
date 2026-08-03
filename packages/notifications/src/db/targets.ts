@@ -3,8 +3,11 @@
  * Manage push notification subscription mapping and user activity tracking.
  *
  * Stack:
- * - Novu: novuSubscriberId (in-app notifications + push orchestration)
- * - Expo Push: expoPushToken (mobile push via Firebase/APNs)
+ * - Expo Push: expoPushToken (mobile push via better-notify custom transport)
+ * - Web Push: VAPID subscriptions (delivered via better-notify built-in transport)
+ *
+ * Note: the notification_targets table stores a single expoPushToken and a
+ * single web push (VAPID) subscription per user.
  */
 
 import { db } from "@app/database";
@@ -12,6 +15,7 @@ import {
   notificationTargets,
   type NotificationTarget,
   type UpdateNotificationTarget,
+  type WebPushSubscription,
 } from "@app/database";
 import { eq } from "drizzle-orm";
 
@@ -58,9 +62,8 @@ export async function upsertNotificationTarget(
     .insert(notificationTargets)
     .values({
       userId,
-      // Novu uses userId as subscriber ID
-      novuSubscriberId: userId,
       expoPushToken: data.expoPushToken,
+      webPushSubscription: data.webPushSubscription,
       lastActiveAt: data.lastActiveAt || new Date(),
     })
     .returning();
@@ -70,6 +73,41 @@ export async function upsertNotificationTarget(
   }
 
   return created;
+}
+
+/**
+ * Resolve the Expo push tokens for a user.
+ * Returns an array so callers can treat multi-device the same way once the
+ * schema supports it. Today the table stores at most one token per user.
+ */
+export async function getExpoPushTokens(userId: string): Promise<string[]> {
+  const target = await getNotificationTarget(userId);
+  return target?.expoPushToken ? [target.expoPushToken] : [];
+}
+
+/**
+ * Clear an Expo push token that a transport reported as invalid
+ * (e.g. Expo returned DeviceNotRegistered). Idempotent.
+ */
+export async function invalidateExpoPushToken(userId: string, token: string): Promise<void> {
+  const target = await getNotificationTarget(userId);
+  if (!target || target.expoPushToken !== token) {
+    return;
+  }
+  await db
+    .update(notificationTargets)
+    .set({ expoPushToken: null, updatedAt: new Date() })
+    .where(eq(notificationTargets.id, target.id));
+}
+
+/**
+ * Resolve the web push (VAPID) subscriptions for a user.
+ * Returns an array so callers can treat multi-device the same way once the
+ * schema supports it. Today the table stores at most one subscription per user.
+ */
+export async function getWebPushSubscriptions(userId: string): Promise<WebPushSubscription[]> {
+  const target = await getNotificationTarget(userId);
+  return target?.webPushSubscription ? [target.webPushSubscription] : [];
 }
 
 /**

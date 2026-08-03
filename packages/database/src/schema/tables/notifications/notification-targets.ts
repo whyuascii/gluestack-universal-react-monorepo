@@ -1,13 +1,25 @@
-import { pgTable, text, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, index, jsonb } from "drizzle-orm/pg-core";
 import { user } from "../auth/user";
+
+/**
+ * Web push (VAPID) subscription payload as produced by the browser
+ * PushManager.subscribe() call.
+ */
+export interface WebPushSubscription {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
 
 /**
  * Notification Targets table
  * Maps users to push notification provider identities
  *
  * Stack:
- * - Novu: novuSubscriberId (in-app notifications + push orchestration)
  * - Expo Push: expoPushToken (mobile push via Firebase/APNs)
+ * - Web Push: webPushSubscription (VAPID subscription for browser push)
  */
 export const notificationTargets = pgTable(
   "notification_targets",
@@ -19,11 +31,11 @@ export const notificationTargets = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
 
-    // Novu subscriber ID
-    novuSubscriberId: text("novu_subscriber_id"),
-
     // Expo push token for mobile apps (delivered via Firebase/APNs)
     expoPushToken: text("expo_push_token"),
+
+    // Web push (VAPID) subscription for browser push
+    webPushSubscription: jsonb("web_push_subscription").$type<WebPushSubscription>(),
 
     // Activity tracking for smart notification routing
     lastActiveAt: timestamp("last_active_at"),
@@ -34,8 +46,5 @@ export const notificationTargets = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [
-    index("notification_targets_user_id_idx").on(table.userId),
-    index("notification_targets_novu_subscriber_id_idx").on(table.novuSubscriberId),
-  ]
+  (table) => [index("notification_targets_user_id_idx").on(table.userId)]
 );
