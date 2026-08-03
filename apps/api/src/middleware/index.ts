@@ -30,6 +30,9 @@ export {
 // Activity tracking
 export { activityMiddleware, clearActivityCache } from "./activity";
 
+// Per-procedure oRPC rate limiting (stricter than the global Fastify plugin)
+export { createRateLimitMiddleware, createPublicRateLimitMiddleware } from "./rate-limit";
+
 // Admin authentication and RBAC
 export {
   adminAuthMiddleware,

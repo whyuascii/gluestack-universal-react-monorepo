@@ -67,14 +67,15 @@ function transformBetterAuthError(code: string, message: string, status: number)
       );
 
     case "AUTH_ERROR":
-      // Check if this is a 404 (user not found) for password reset
+      // ANTI-ENUMERATION: a 404 here means "no user with this email". Returning a
+      // distinct "No account found" message lets an attacker probe which emails are
+      // registered. Return the SAME generic credential error used for invalid
+      // passwords so user-not-found and wrong-password are indistinguishable.
+      // (Password-reset flows are handled separately below and never reach here.)
       if (status === 404) {
-        throw new BadRequestError(
+        throw new UnauthorizedError(
           `Better Auth: User not found - ${message}`,
-          {
-            message:
-              "No account found with this email. Please check your email or create a new account.",
-          },
+          { message: "Invalid email or password. Please try again." },
           betterAuthDebug
         );
       }
@@ -119,17 +120,17 @@ export default fastifyPlugin(
 
       // Mount Better Auth handler at /api/auth/*
       fastify.all("/api/auth/*", async (request, reply) => {
-        // Debug: Log origin header to troubleshoot CORS issues
-        const origin = request.headers.origin;
-        fastify.log.info({
-          message: "Auth request received",
-          origin: origin || "NO ORIGIN HEADER",
-          referer: request.headers.referer,
-          url: request.url,
-        });
+        // NOTE: We intentionally do NOT log the origin/referer on every auth
+        // request. Auth traffic is high-volume and these headers can leak PII;
+        // rely on the global request logger for correlation instead.
 
-        // Convert Fastify request to Web Request
-        const url = new URL(request.url, `${request.protocol}://${request.hostname}`);
+        // HOST-HEADER PINNING: build the base URL from the trusted BETTER_AUTH_URL
+        // env, NOT from request.hostname/Host header. Better Auth uses this origin
+        // to construct verification/reset links; deriving it from an attacker-
+        // controlled Host header would let them poison those links to point at a
+        // malicious domain. Only the path/query are taken from the incoming request.
+        const baseUrl = fastify.config.BETTER_AUTH_URL;
+        const url = new URL(request.url, baseUrl);
 
         // Properly convert Fastify headers to Headers object
         const headers = new Headers();
@@ -169,6 +170,19 @@ export default fastifyPlugin(
         // Get the response body (can only read once!)
         const body = await response.text();
 
+        // ANTI-ENUMERATION for password reset: /forget-password must never reveal
+        // whether an email is registered. On any non-rate-limit error (e.g. Better
+        // Auth's 404 for an unknown email) return the SAME neutral 200 that a
+        // successful request returns. A 429 is still surfaced so genuine rate
+        // limiting is visible to the client.
+        const isForgetPassword = request.url.includes("/forget-password");
+        if (isForgetPassword && response.status >= 400 && response.status !== 429) {
+          reply.status(200);
+          return reply.send({
+            message: "If an account exists for that email, you'll receive a reset link shortly.",
+          });
+        }
+
         // Check if Better Auth returned an error response
         if (response.status >= 400) {
           let errorData: Record<string, unknown> = {};
@@ -180,7 +194,9 @@ export default fastifyPlugin(
             errorData = { message: body || "Authentication error occurred" };
           }
 
-          // Debug logging for auth errors
+          // Debug logging for auth errors. NOTE: we deliberately do NOT log
+          // request.body here — it can contain the user's email/password. Log
+          // only non-sensitive request metadata plus the auth error response.
           fastify.log.error({
             message: "Better Auth error response",
             status: response.status,
@@ -188,7 +204,6 @@ export default fastifyPlugin(
             errorData: errorData,
             requestUrl: request.url,
             requestMethod: request.method,
-            requestBody: request.body,
           });
 
           // Extract error details

@@ -1,0 +1,95 @@
+# Production-oriented Docker Compose.
+#
+# Runs the API and web images in their production start modes (no dev
+# bind-mounts, no `pnpm dev`). Use this on a single VPS/host, or as a
+# reference for any container platform.
+#
+# There is intentionally NO Postgres service here: production is expected to
+# use an EXTERNAL managed Postgres (Supabase, Neon, RDS, Cloud SQL, ...).
+# Point DATABASE_URL at that managed database (include ?sslmode=require).
+#
+# Two ways to run:
+#   1) Build locally from the Dockerfiles (default — leave REGISTRY empty):
+#        docker compose -f docker-compose.prod.yml up -d --build
+#   2) Pull pre-built images pushed by scripts/deploy.sh:
+#        REGISTRY=ghcr.io/you IMAGE_TAG=v1.2.3 \
+#          docker compose -f docker-compose.prod.yml pull
+#        REGISTRY=ghcr.io/you IMAGE_TAG=v1.2.3 \
+#          docker compose -f docker-compose.prod.yml up -d
+#
+# Secrets/config come from a local `.env` file (NEVER commit it) or from your
+# platform's injected environment. Only variable *names* are referenced below.
+
+services:
+  # -------------------------------------------------------------------------
+  # Fastify API (oRPC). Runs migrations then starts on :3030 (see the
+  # Dockerfile CMD / apps/api/scripts/start.sh).
+  # -------------------------------------------------------------------------
+  api:
+    image: "${REGISTRY:-local}/api:${IMAGE_TAG:-latest}"
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3030"
+      # Explicit passthrough of the essentials (values resolved from .env /
+      # host env — never inline secret values here).
+      DATABASE_URL: "${DATABASE_URL}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET}"
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL}"
+      TRUSTED_ORIGINS: "${TRUSTED_ORIGINS:-}"
+    ports:
+      - "3030:3030"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3030/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  # -------------------------------------------------------------------------
+  # Next.js web (SSR). Starts on :3000 (see apps/web/Dockerfile CMD).
+  # -------------------------------------------------------------------------
+  web:
+    image: "${REGISTRY:-local}/web:${IMAGE_TAG:-latest}"
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL}"
+      NEXT_PUBLIC_APP_URL: "${NEXT_PUBLIC_APP_URL}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET}"
+      BETTER_AUTH_URL: "${BETTER_AUTH_URL}"
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s

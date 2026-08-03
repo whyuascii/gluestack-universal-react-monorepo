@@ -76,6 +76,8 @@ export const build = async (options = {}) => {
         headers: req.headers,
         // Pass analytics context for error logging correlation
         analyticsContext: req.analyticsContext,
+        // Client IP (from Fastify, respects trustProxy) for per-user+IP rate limiting
+        clientIp: req.ip,
       },
     });
 
