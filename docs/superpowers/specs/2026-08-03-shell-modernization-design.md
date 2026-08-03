@@ -143,8 +143,32 @@ re-litigated here — if typecheck surfaces a break, it is fixed in theme #1.
 
 ---
 
+## As-built status
+
+- **#0 — DONE** (branch `chore/shell-modernization`): 5 themed checkpoint commits
+  (notifications / ci-security / docs / skills / tooling). `pnpm typecheck` green, tree clean.
+- **#1 — DONE**: `packages/config/src/enums/` established (subscriptions, admin, users,
+  system, workspace) + barrel. **Notable:** broke a pre-existing `config → core-contract`
+  circular dependency by relocating the subscription entitlement types into `config`;
+  `core-contract` now depends on `config` and re-exports those types. 31 inline `z.enum`
+  sites migrated. Full monorepo `pnpm typecheck` green (17/17).
+  - Deliberately left inline (variants, not centralized): admin subscription-status with
+    `"none"`, `["active","suspended"]` subset, `["7d","30d","90d"]`, search-type,
+    provider-with-`none`, `["ios","android","web"]`, locale/tenant-role arrays. Tenant roles
+    (`owner/admin/member`) already live in `rbac/`; a future pass could point contracts there.
+- **#2–#4 — PENDING**, each to be spec'd when reached.
+
+## #2 pre-scan notes (for when it starts)
+
+The base API already has `apps/api/src/actions/*.ts` as mostly **one file per domain**
+(dashboard, notifications, settings, tenants, todos, invites, me, waitlist, admin-\*), so
+`actions → services` is closer to a rename + `.service.ts` suffix than a re-split. The base
+also already has BOTH `apps/api/src/routes/` and `apps/api/src/orpc-routes/`; RescueShift
+consolidated onto `routes/`. The real work is splitting the monolithic
+`orpc-routes/{private,public,admin}/index.ts` into `routes/<scope>/<domain>.routes.ts` and
+rewiring `app.ts`/imports. Largest, highest-churn sub-project — warrants its own spec.
+
 ## Open questions
 
-- None blocking #0. For #1 (Enums SSOT), the set of _generic_ enums to extract (vs
-  RescueShift-domain ones like training/scheduling) is decided during that sub-project's
-  own spec.
+- None blocking. #2's exact domain boundaries + whether to fold the existing `routes/` and
+  `orpc-routes/` together are decided in #2's own spec.
