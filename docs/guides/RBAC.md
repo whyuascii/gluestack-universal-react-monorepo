@@ -165,7 +165,7 @@ Resources and what each role can do:
 **Route with permission check:**
 
 ```typescript
-// apps/api/src/orpc-routes/private/index.ts
+// apps/api/src/routes/private/todos.routes.ts
 const createTodo = os.private.todos.create
   .use(authMiddleware) // 1. Must be logged in
   .use(tenantMiddleware) // 2. Must belong to tenant
@@ -175,7 +175,7 @@ const createTodo = os.private.todos.create
     // context.membership.tenantRole - "owner" | "admin" | "member"
     // context.membership.memberRole - "editor" | "viewer" | etc
     // context.tenant - current tenant info
-    return TodoActions.create(input, context);
+    return TodoService.create(input, context);
   });
 ```
 
@@ -317,7 +317,7 @@ The admin portal uses a simpler single-tier system stored on the `user` table:
 **Admin route with role check:**
 
 ```typescript
-// apps/api/src/orpc-routes/admin/index.ts
+// apps/api/src/routes/admin/<domain>.routes.ts
 import {
   adminAuthMiddleware,
   requireReadOnly,
@@ -442,7 +442,7 @@ Admin users are created through an **invitation flow** (not self-registration):
 **Code Example (Creating Admin User):**
 
 ```typescript
-// apps/api/src/actions/admin-identity.ts
+// apps/api/src/services/admin-identity.service.ts
 export async function createAdminUser(
   input: { email: string; name?: string; role: AdminRole },
   createdByAdminId: string

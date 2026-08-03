@@ -67,10 +67,11 @@ L5 (Apps):        web, mobile, api, admin
 
 | What            | Where                                   |
 | --------------- | --------------------------------------- |
+| Enums (SSOT)    | `packages/config/src/enums/`            |
 | Database tables | `packages/database/src/schema/tables/`  |
 | API contracts   | `packages/core-contract/src/contracts/` |
-| API routes      | `apps/api/src/orpc-routes/`             |
-| Business logic  | `apps/api/src/actions/`                 |
+| API routes      | `apps/api/src/routes/`                  |
+| Business logic  | `apps/api/src/services/`                |
 | Query hooks     | `packages/ui/src/hooks/queries/`        |
 | Mutation hooks  | `packages/ui/src/hooks/mutations/`      |
 | Screens         | `packages/ui/src/screens/`              |
@@ -80,7 +81,7 @@ L5 (Apps):        web, mobile, api, admin
 
 ## Feature Development Order
 
-Database schema → Contract → Action → Route → Hooks → Screen → i18n → App routes
+Enums (`@app/config`) → Database schema + queries → Contract → Service + Route → Hooks → Screen → i18n → App routes
 
 ## Middleware Stack (API)
 
@@ -112,7 +113,7 @@ See package-level CLAUDE.md files for detailed patterns (loaded lazily when work
 | ------------------- | ---------------------------------- |
 | `building-features` | Adding screens, endpoints, tables  |
 | `screen-builder`    | Creating new screens (ui + routes) |
-| `backend-developer` | API contracts, routes, actions     |
+| `backend-developer` | API contracts, routes, services    |
 | `web-developer`     | Next.js pages, web hooks           |
 | `mobile-developer`  | Expo screens, native integrations  |
 | `frontend-designer` | UI/UX specs, component hierarchy   |

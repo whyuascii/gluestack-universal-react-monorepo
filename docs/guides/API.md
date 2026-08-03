@@ -15,31 +15,39 @@ The API is powered by [Fastify](https://fastify.dev) with [oRPC](https://orpc.un
 
 ```
 apps/api/src/
-├── index.ts              # Server entry point
-├── app.ts                # Fastify app configuration
-├── handler.ts            # oRPC OpenAPIHandler with error interceptor
-├── orpc-routes/          # Feature-organized route modules
-│   ├── _implementer.ts   # Shared oRPC implementer
-│   ├── health.ts         # Health check routes
-│   ├── me.ts             # Current user routes
-│   ├── tenants.ts        # Tenant management routes
-│   ├── invites.ts        # Invitation routes
-│   ├── waitlist.ts       # Waitlist routes
-│   ├── dashboard.ts      # Dashboard routes
-│   └── index.ts          # Combines all feature routers
-├── actions/              # Business logic classes
-├── middleware/           # oRPC middleware (auth, tenant, RBAC)
-├── lib/                  # Core utilities
-│   ├── errors.ts         # Error handling
-│   ├── openapi.ts        # OpenAPI spec generator
-│   └── posthog.ts        # Analytics
-└── plugins/              # Fastify plugins
-    ├── auth.ts           # Better Auth integration
-    ├── cors.ts           # CORS configuration
-    └── rate-limit.ts     # Rate limiting
+├── index.ts               # Server entry point
+├── app.ts                 # Fastify app configuration
+├── handler.ts             # oRPC OpenAPIHandler with error interceptor
+├── routes/                # oRPC routes, organized by access level
+│   ├── _implementer.ts    # Shared oRPC implementer (import `os` from here)
+│   ├── index.ts           # oRPC router builder (combines public/private/admin)
+│   ├── fastify-handlers.ts# Fastify/HTTP layer (health, SSE, webhooks wiring)
+│   ├── webhooks/          # Webhook handlers
+│   ├── public/            # No auth (health, waitlist)
+│   │   ├── waitlist.routes.ts
+│   │   └── index.ts       # Assembles public domain route files
+│   ├── private/           # Auth required
+│   │   ├── me.routes.ts
+│   │   ├── tenants.routes.ts
+│   │   ├── invites.routes.ts
+│   │   ├── dashboard.routes.ts
+│   │   └── index.ts       # Assembles private domain route files
+│   └── admin/             # Auth + admin role required
+│       ├── <domain>.routes.ts
+│       └── index.ts       # Assembles admin domain route files
+├── services/              # Business logic classes (<domain>.service.ts, XService)
+├── middleware/            # oRPC middleware (auth, tenant, RBAC)
+├── lib/                   # Core utilities
+│   ├── errors.ts          # Error handling
+│   ├── openapi.ts         # OpenAPI spec generator
+│   └── posthog.ts         # Analytics
+└── plugins/               # Fastify plugins
+    ├── auth.ts            # Better Auth integration
+    ├── cors.ts            # CORS configuration
+    └── rate-limit.ts      # Rate limiting
 
-packages/core-contract/   # oRPC contract definitions (API types)
-packages/config/          # RBAC config, constants, shared types
+packages/core-contract/    # oRPC contract definitions (API types)
+packages/config/           # Enums (SSOT), RBAC config, constants, shared types
 ```
 
 ## Configuration
@@ -122,17 +130,18 @@ export const contract = {
 };
 ```
 
-### 2. Create Action Class (Business Logic)
+### 2. Create Service Class (Business Logic)
 
-Actions contain all business logic separated from routes:
+Services contain all business logic separated from routes. Each domain gets a
+`src/services/<domain>.service.ts` file exporting an `XService` class with static methods:
 
 ```typescript
-// apps/api/src/actions/settings.ts
+// apps/api/src/services/settings.service.ts
 import { db, userSettings, eq } from "@app/database";
 import { throwError } from "../lib/errors";
 import type { AuthContext } from "../middleware/auth";
 
-export class SettingsActions {
+export class SettingsService {
   static async get(context: AuthContext) {
     const [settings] = await db
       .select()
@@ -161,28 +170,29 @@ export class SettingsActions {
 
 ### 3. Create Route Handler
 
-Route handlers are thin wrappers that apply middleware and delegate to actions:
+Route handlers are thin wrappers that apply middleware and delegate to services.
+They live in `src/routes/<scope>/<domain>.routes.ts` (`<scope>` ∈ public/private/admin):
 
 ```typescript
-// apps/api/src/orpc-routes/settings.ts
+// apps/api/src/routes/private/settings.routes.ts
 /**
  * Settings Routes
  *
  * Routes for user notification settings.
  * All routes require authentication.
  */
-import { SettingsActions } from "../actions/settings";
-import { authMiddleware } from "../middleware";
-import { os } from "./_implementer"; // Always import os from _implementer
+import { SettingsService } from "../../services/settings.service";
+import { authMiddleware } from "../../middleware";
+import { os } from "../_implementer"; // Always import os from _implementer
 
 // GET /rpc/settings/get
 const get = os.settings.get.use(authMiddleware).handler(async ({ context }) => {
-  return SettingsActions.get(context);
+  return SettingsService.get(context);
 });
 
 // PUT /rpc/settings/update
 const update = os.settings.update.use(authMiddleware).handler(async ({ input, context }) => {
-  return SettingsActions.update(input, context);
+  return SettingsService.update(input, context);
 });
 
 export const settingsRoutes = {
@@ -193,21 +203,30 @@ export const settingsRoutes = {
 
 ### 4. Register Routes
 
-Add new routes to the main router:
+Assemble the domain routes in the scope's `index.ts`, which the router builder combines:
 
 ```typescript
-// apps/api/src/orpc-routes/index.ts
-import { os } from "./_implementer";
-import { healthRoutes } from "./health";
-import { meRoutes } from "./me";
-import { settingsRoutes } from "./settings";
+// apps/api/src/routes/private/index.ts
+import { meRoutes } from "./me.routes";
+import { settingsRoutes } from "./settings.routes";
 // ... other imports
 
-export const router = os.router({
-  health: healthRoutes,
+export const privateRoutes = {
   me: meRoutes,
   settings: settingsRoutes,
   // ... other routes
+};
+
+// apps/api/src/routes/index.ts — oRPC router builder
+import { os } from "./_implementer";
+import { publicRoutes } from "./public";
+import { privateRoutes } from "./private";
+import { adminRoutes } from "./admin";
+
+export const router = os.router({
+  public: publicRoutes,
+  private: privateRoutes,
+  admin: adminRoutes,
 });
 
 export type Router = typeof router;
@@ -320,7 +339,7 @@ throwError("VALIDATION_ERROR", "Invalid email format", { field: "email" });
 ### Error Flow
 
 ```
-Action throws error
+Service throws error
        ↓
 handler.ts onError interceptor
        ↓
@@ -522,7 +541,7 @@ await db.transaction(async (tx) => {
 ## Best Practices
 
 1. **Define contracts first** - Start with the contract, then implement
-2. **Keep routes thin** - Business logic goes in actions
+2. **Keep routes thin** - Business logic goes in services
 3. **Use middleware appropriately** - Auth → Tenant → RBAC → Features
 4. **Handle errors with throwError** - Consistent error handling
 5. **Test critical paths** - Auth, payments, tenant operations

@@ -211,10 +211,10 @@ function NotificationBanner() {
 The cleanest way to send notifications is through the event system:
 
 ```typescript
-// apps/api/src/actions/invites.ts
+// apps/api/src/services/invites.service.ts
 import { emit } from "../lib/events";
 
-export class InviteActions {
+export class InviteService {
   static async send(input, context) {
     // ... create invite logic
 

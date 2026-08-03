@@ -1,6 +1,6 @@
 ---
 name: backend-developer
-description: Use when implementing API endpoints - creates oRPC contracts, route handlers, actions, and database schema changes
+description: Use when implementing API endpoints - creates oRPC contracts, route handlers, services, and database schema changes
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 
@@ -14,26 +14,44 @@ Implement type-safe APIs using oRPC contracts and Fastify.
 
 ```
 packages/core-contract/     → oRPC API contracts (input/output schemas)
-packages/config/            → RBAC config, constants (NOT API schemas)
+packages/config/            → Enums (SSOT), RBAC config, constants (NOT API schemas)
 packages/auth/              → Better Auth config, clients, types, error classes
 apps/api/src/
-├── orpc-routes/           → Routes organized by ACCESS LEVEL
-│   ├── _implementer.ts    → Shared oRPC implementer (import `os` from here)
-│   ├── public/            → No auth required (health, waitlist)
-│   ├── private/           → Auth required (me, settings, todos, etc.)
-│   ├── admin/             → Auth + admin role required
-│   └── index.ts           → Combines public/private/admin routers
-├── actions/               → Business logic classes
-├── middleware/            → Auth, Tenant, RBAC, Feature Flag middleware
-├── lib/                   → Core utilities (errors, openapi, events)
-└── handler.ts             → oRPC OpenAPIHandler with error interceptor
+├── routes/                 → oRPC routes organized by ACCESS LEVEL
+│   ├── _implementer.ts     → Shared oRPC implementer (import `os` from here)
+│   ├── index.ts            → oRPC router builder (combines public/private/admin)
+│   ├── fastify-handlers.ts → Fastify/HTTP layer (health, SSE, webhooks wiring)
+│   ├── webhooks/           → Webhook handlers
+│   ├── public/             → No auth required (health, waitlist)
+│   │   ├── <domain>.routes.ts
+│   │   └── index.ts        → Assembles public domain route files
+│   ├── private/            → Auth required (me, settings, todos, etc.)
+│   │   ├── <domain>.routes.ts
+│   │   └── index.ts        → Assembles private domain route files
+│   └── admin/              → Auth + admin role required
+│       ├── <domain>.routes.ts
+│       └── index.ts        → Assembles admin domain route files
+├── services/               → Business logic classes (<domain>.service.ts, XService)
+├── middleware/             → Auth, Tenant, RBAC, Feature Flag middleware
+├── lib/                    → Core utilities (errors, openapi, events)
+└── handler.ts              → oRPC OpenAPIHandler with error interceptor
 packages/database/src/
-└── schema/tables/         → Drizzle schemas in tables/ subdirectory
+└── schema/tables/          → Drizzle schemas in tables/ subdirectory
 ```
 
 ## Implementation Order
 
-1. Database Schema → 2. oRPC Contracts → 3. Action Classes → 4. Route Handlers → 5. Register Routes
+0. Enums (`@app/config`, if needed) → 1. Database Schema → 2. oRPC Contracts → 3. Service Classes → 4. Route Handlers → 5. Register Routes
+
+## Enums: Single Source of Truth
+
+Enum arrays live in `packages/config/src/enums/<domain>.ts` (barrel `enums/index.ts`, re-exported from `@app/config`). NEVER write inline `z.enum([...])` or `as const` enum arrays in contracts, schema, or UI — add the array to `@app/config` and import it:
+
+```typescript
+import { adminRoles } from "@app/config"; // e.g. ["read_only", "support_rw", "super_admin"]
+// contract: z.enum(adminRoles)
+// schema:   text("role").$type<AdminRole>()
+```
 
 ## Step 1: Database Schema (if needed)
 
@@ -69,16 +87,17 @@ export const settingsContract = {
 
 Add to main contract in `packages/core-contract/src/router.ts`.
 
-## Step 3: Action Classes
+## Step 3: Service Classes
 
-Location: `apps/api/src/actions/`
+Location: `apps/api/src/services/<domain>.service.ts` — named `XService` with static methods (e.g. `apps/api/src/services/me.service.ts` exports `class MeService`).
 
 - Use `throwError` from `lib/errors.ts` for all errors with i18n keys
 - Type all database query results explicitly
 - Use `catch (err: unknown)` not `catch (err: any)`
 
 ```typescript
-export class SettingsActions {
+// apps/api/src/services/settings.service.ts
+export class SettingsService {
   static async getNotifications(context: AuthContext): Promise<NotificationSettings> {
     const result = await db
       .select({ emailNotifications: userSettings.emailNotifications })
@@ -96,27 +115,28 @@ export class SettingsActions {
 
 ## Step 4: Route Handlers
 
-Routes organized by **ACCESS LEVEL** (public/private/admin), not by feature.
+Routes organized by **ACCESS LEVEL** (public/private/admin), then by domain file.
 
-Location: `apps/api/src/orpc-routes/{public,private,admin}/index.ts`
+Location: `apps/api/src/routes/<scope>/<domain>.routes.ts` — each `<scope>/index.ts` assembles its domain route files.
 
 - Import `os` from `../_implementer` (NEVER from @orpc/server)
+- Import the service from `../../services/<domain>.service`
 - Only use `authMiddleware` — no sentryMiddleware (errors captured at handler level)
 
 ```typescript
-// apps/api/src/orpc-routes/private/index.ts
+// apps/api/src/routes/private/settings.routes.ts
 import { os } from "../_implementer";
 import { authMiddleware } from "../../middleware";
-import { SettingsActions } from "../../actions/settings";
+import { SettingsService } from "../../services/settings.service";
 
 const settingsGetNotifications = os.private.user.settings.getNotifications
   .use(authMiddleware)
-  .handler(async ({ context }) => SettingsActions.getNotifications(context));
+  .handler(async ({ context }) => SettingsService.getNotifications(context));
 ```
 
 ## Step 5: Router Structure
 
-Main router in `apps/api/src/orpc-routes/index.ts` combines access levels:
+The oRPC router builder in `apps/api/src/routes/index.ts` combines access levels (the Fastify/HTTP layer — health, SSE, webhooks — lives in `routes/fastify-handlers.ts` + `routes/webhooks/`):
 
 ```typescript
 export const router = os.router({
@@ -139,7 +159,7 @@ throwError("FORBIDDEN", "errors.forbidden.noPermission");
 console.log(`[Auth] Permission denied for user ${userId}`);
 ```
 
-Error flow: Action throws → handler.ts onError → lib/errors.ts handleError() → JSON log + PostHog + formatted response
+Error flow: Service throws → handler.ts onError → lib/errors.ts handleError() → JSON log + PostHog + formatted response
 
 ## Middleware Stack
 
@@ -170,7 +190,7 @@ emit("tenant.created", { tenantId, tenantName, ownerUserId: context.user.id });
 
 Available events: `user.signed_up`, `user.verified`, `invite.sent`, `invite.accepted`, `tenant.created`, `tenant.member_joined`
 
-Add new events: type in `AppEvents` → `emit()` in action → handler in `notification-handlers.ts`
+Add new events: type in `AppEvents` → `emit()` in service → handler in `notification-handlers.ts`
 
 ## Email Sending
 
@@ -187,9 +207,10 @@ Templates: `authVerifyEmail`, `authResetPassword`, `authWelcome`, `inviteToTenan
 
 ## Checklist
 
+- [ ] Enums added to `@app/config` (no inline `z.enum([...])`/`as const` arrays)
 - [ ] Database schema + migration generated and applied
 - [ ] Contract defines inputs/outputs, exported from `router.ts`
-- [ ] Action uses `throwError` with i18n keys, no `any` types
+- [ ] Service uses `throwError` with i18n keys, no `any` types
 - [ ] Route handlers are thin, use `os` from `_implementer`
 - [ ] Correct middleware stack (auth → tenant → RBAC → feature)
 - [ ] Events emitted for notification-worthy actions

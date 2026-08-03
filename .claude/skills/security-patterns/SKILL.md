@@ -119,7 +119,7 @@ every query by the context-derived owner/tenant id.
 
 No deletion service exists in the template yet. When you add one, make it a single
 source of truth (e.g. `performAccountDeletion(userId, { source, reason })` in
-`apps/api/src/actions/`) and follow these rules:
+`apps/api/src/services/`) and follow these rules:
 
 - **HARD delete, idempotent.** Erasure (GDPR / Apple ADV-ACCT / Google GOOG-DEL),
   not deactivation. If the user is already gone, return success — no throw.

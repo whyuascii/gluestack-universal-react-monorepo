@@ -73,11 +73,12 @@ Mobile MUST pass native `signOut` from `@app/auth/client/native` to shared scree
 
 | What                  | Where                                                  |
 | --------------------- | ------------------------------------------------------ |
+| Enums (SSOT)          | `packages/config/src/enums/`                           |
 | oRPC Contracts        | `packages/core-contract/src/contracts/`                |
-| API Routes (public)   | `apps/api/src/orpc-routes/public/index.ts`             |
-| API Routes (private)  | `apps/api/src/orpc-routes/private/index.ts`            |
-| API Routes (admin)    | `apps/api/src/orpc-routes/admin/index.ts`              |
-| Actions               | `apps/api/src/actions/`                                |
+| API Routes (public)   | `apps/api/src/routes/public/<domain>.routes.ts`        |
+| API Routes (private)  | `apps/api/src/routes/private/<domain>.routes.ts`       |
+| API Routes (admin)    | `apps/api/src/routes/admin/<domain>.routes.ts`         |
+| Services              | `apps/api/src/services/<domain>.service.ts`            |
 | Database Schema       | `packages/database/src/schema/tables/`                 |
 | Shared Screens (auth) | `packages/ui/src/screens/auth/`                        |
 | Shared Screens (app)  | `packages/ui/src/screens/private/`                     |

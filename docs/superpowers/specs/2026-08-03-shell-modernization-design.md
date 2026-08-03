@@ -156,7 +156,17 @@ re-litigated here — if typecheck surfaces a break, it is fixed in theme #1.
     `"none"`, `["active","suspended"]` subset, `["7d","30d","90d"]`, search-type,
     provider-with-`none`, `["ios","android","web"]`, locale/tenant-role arrays. Tenant roles
     (`owner/admin/member`) already live in `rbac/`; a future pass could point contracts there.
-- **#2–#4 — PENDING**, each to be spec'd when reached.
+- **#2 — DONE** ([spec](./2026-08-03-api-restructure-design.md)): `actions/ → services/`
+  (`XActions → XService`); `orpc-routes/` folded under `routes/` (`fastify-handlers.ts` for
+  the Fastify layer, `index.ts` for the oRPC router); monolithic private (472) + admin (392)
+  route files split into per-domain `<domain>.routes.ts` + slim assembly `index.ts`; shared
+  admin auth chains extracted to `routes/admin/_auth.ts`. `pnpm --filter api build` + full
+  `pnpm typecheck` green. Behavior/route-shapes unchanged.
+- **#4 — NEXT** (moved ahead of #3): #1/#2 changed the architecture, so the shell's own
+  skills (`building-features`, `backend-developer`), `CLAUDE.md`, and `.claude/rules/api.md`
+  still describe `actions/` + `orpc-routes/` and must be updated to match (`services/`,
+  `routes/<scope>/<domain>.routes.ts`, enums SSOT) or they will mislead future agents.
+- **#3 — PENDING** (marketing app), spec'd when reached.
 
 ## #2 pre-scan notes (for when it starts)
 
