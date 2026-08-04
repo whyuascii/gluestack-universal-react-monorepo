@@ -10,15 +10,15 @@
  * ```
  */
 
+import { WifiOff, RefreshCw } from "lucide-react-native";
 import React from "react";
 import { View, ScrollView } from "react-native";
-import { SafeAreaView } from "../safe-area-view";
-import { Text } from "../text";
 import { Button, ButtonText, ButtonIcon } from "../button";
-import { VStack } from "../vstack";
 import { HStack } from "../hstack";
 import { Icon } from "../icon";
-import { WifiOff, RefreshCw } from "lucide-react-native";
+import { SafeAreaView } from "../safe-area-view";
+import { Text } from "../text";
+import { VStack } from "../vstack";
 
 export interface NetworkErrorProps {
   /** Callback when user taps retry */

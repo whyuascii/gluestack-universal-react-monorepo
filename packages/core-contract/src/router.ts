@@ -6,9 +6,9 @@
  * - private: Auth required
  * - admin: Auth + admin role required
  */
-import { publicContract } from "./contracts/public";
-import { privateContract } from "./contracts/private";
 import { adminContract } from "./contracts/admin";
+import { privateContract } from "./contracts/private";
+import { publicContract } from "./contracts/public";
 
 export const contract = {
   public: publicContract,

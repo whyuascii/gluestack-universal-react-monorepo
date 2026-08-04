@@ -1,7 +1,7 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
-import { tenantInvites } from "../../schema/tables";
 import type { TenantInvite, InsertTenantInvite, UpdateTenantInvite } from "../../dto";
+import { tenantInvites } from "../../schema/tables";
 
 export const TenantInviteQueries = {
   /**

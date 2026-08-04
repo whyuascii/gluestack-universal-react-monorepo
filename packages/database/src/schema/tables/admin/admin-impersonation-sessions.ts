@@ -1,8 +1,8 @@
-import { pgTable, text, timestamp, jsonb, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { adminUsers } from "./admin-users";
+import { pgTable, text, timestamp, jsonb, index } from "drizzle-orm/pg-core";
 import { user } from "../auth/user";
 import { tenants } from "../tenant/tenants";
+import { adminUsers } from "./admin-users";
 
 /**
  * Impersonation Scope

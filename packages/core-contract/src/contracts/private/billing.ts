@@ -3,8 +3,6 @@
  *
  * Authenticated endpoints for subscription and payment management.
  */
-import { oc } from "@orpc/contract";
-import { z } from "zod";
 import {
   subscriptionTiers,
   subscriptionStatuses,
@@ -13,6 +11,8 @@ import {
   type SubscriptionFeatures,
   type TenantEntitlements,
 } from "@app/config";
+import { oc } from "@orpc/contract";
+import { z } from "zod";
 
 // Re-export the config-owned entitlement types so existing importers that pull them
 // from @app/core-contract keep working (config is the single source of truth).

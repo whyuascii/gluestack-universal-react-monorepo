@@ -6,8 +6,8 @@
  * `core-contract` now builds its zod schemas against these types and re-exports them.
  */
 
-import type { SubscriptionTier } from "../rbac";
 import type { SubscriptionProvider, SubscriptionStatus } from "../enums/subscriptions";
+import type { SubscriptionTier } from "../rbac";
 
 /** Feature flags/limits resolved from a tenant's subscription (-1 = unlimited). */
 export interface SubscriptionFeatures {

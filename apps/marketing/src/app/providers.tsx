@@ -21,8 +21,8 @@
  * SafeAreaProvider, QueryClientProvider.
  */
 
-import i18n from "@app/i18n/web";
 import { PostHogProvider } from "@app/analytics/web";
+import i18n from "@app/i18n/web";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";

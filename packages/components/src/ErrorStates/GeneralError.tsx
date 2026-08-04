@@ -15,14 +15,14 @@
  * ```
  */
 
+import { AlertCircle, RefreshCw, Home } from "lucide-react-native";
 import React from "react";
 import { View, ScrollView } from "react-native";
+import { Button, ButtonText, ButtonIcon } from "../button";
+import { Icon } from "../icon";
 import { SafeAreaView } from "../safe-area-view";
 import { Text } from "../text";
-import { Button, ButtonText, ButtonIcon } from "../button";
 import { VStack } from "../vstack";
-import { Icon } from "../icon";
-import { AlertCircle, RefreshCw, Home } from "lucide-react-native";
 
 export interface GeneralErrorProps {
   /** Error title */

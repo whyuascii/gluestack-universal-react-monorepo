@@ -1,7 +1,7 @@
-import { pgTable, text, timestamp, primaryKey, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import { adminUsers } from "./admin-users";
+import { pgTable, text, timestamp, primaryKey, index } from "drizzle-orm/pg-core";
 import { adminRoles, type AdminRoleKey } from "./admin-roles";
+import { adminUsers } from "./admin-users";
 
 /**
  * Admin User Roles Junction Table

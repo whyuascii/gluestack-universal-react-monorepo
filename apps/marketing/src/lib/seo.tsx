@@ -24,7 +24,7 @@ export function StructuredData({
           key={i}
           type="application/ld+json"
           // JSON-LD is trusted, build-time data (no user input). Safe to inline.
-          // eslint-disable-next-line react/no-danger
+
           dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
         />
       ))}

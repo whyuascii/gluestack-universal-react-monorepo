@@ -19,8 +19,8 @@
  * and applyConsentToServices() accordingly.
  */
 
-import { useSyncExternalStore } from "react";
 import { analytics, optIn, optOut } from "@app/analytics/web";
+import { useSyncExternalStore } from "react";
 
 // TODO: change this key if you fork the product (namespaced to avoid collisions).
 export const CONSENT_STORAGE_KEY = "app.cookie-consent.v1";

@@ -42,7 +42,7 @@ export interface MobileLogger {
 }
 
 // Check if we're in development mode
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 const isDev = typeof __DEV__ !== "undefined" ? __DEV__ : process.env.NODE_ENV === "development";
 
 /**

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
-import { user } from "../../schema/tables";
 import type { User, InsertUser, UpdateUser } from "../../dto";
+import { user } from "../../schema/tables";
 
 export const UserQueries = {
   /**

@@ -1,7 +1,7 @@
+import { relations } from "drizzle-orm";
 import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
 import { user } from "../auth/user";
 import { tenants } from "../tenant/tenants";
-import { relations } from "drizzle-orm";
 
 /**
  * Todos table

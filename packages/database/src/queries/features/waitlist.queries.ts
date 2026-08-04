@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
-import { waitlist } from "../../schema/tables";
 import type { Waitlist, InsertWaitlist } from "../../dto";
+import { waitlist } from "../../schema/tables";
 
 export const WaitlistQueries = {
   /**
