@@ -2,12 +2,11 @@
  * Push Provider Module
  *
  * Provider-agnostic interface for push notification services.
- * Uses Novu for in-app notifications and Expo Push (Firebase) for mobile.
  *
  * Stack:
- * - Novu: In-app notifications, push orchestration, subscriber management
- * - Expo Push: Mobile push delivery via Firebase (FCM) and APNs
- * - Resend: Email delivery (separate @app/mailer package)
+ * - better-notify: delivery layer (Expo push, VAPID web push, Resend email)
+ * - Self-hosted in-app feed: DB inbox + SSE stream
+ * - @app/mailer: transactional auth emails (separate package)
  *
  * Usage:
  * ```typescript
@@ -45,22 +44,28 @@ export {
 // Providers (for direct use if needed)
 export { NoOpPushProvider } from "./noop";
 
-// Note: NovuPushProvider is dynamically imported by the factory
-// to avoid loading the SDK when not in use.
+// Note: BetterNotifyPushProvider is dynamically imported by the factory
+// to avoid loading the delivery layer when not in use.
 // Use the factory functions instead of importing providers directly.
 
-// Convenience functions for multi-tenant support
-export { createTenantTopic, addUserToTenant, removeUserFromTenant, notifyTenant } from "./novu";
+// Convenience functions for multi-tenant support (provider-agnostic)
+export { createTenantTopic, addUserToTenant, removeUserFromTenant, notifyTenant } from "./helpers";
 
-// Re-export Novu config utilities
+// Re-export notification config utilities
 export {
-  getNovuServerConfig,
-  getNovuClientConfig,
-  generateSubscriberHash,
-  isNovuConfigured,
-  getNovuAppId,
   getTenantTopicKey,
+  getTenantIdFromTopicKey,
   createSubscriberData,
-  NovuWorkflows,
-} from "../../config/novu";
-export type { NovuServerConfig, NovuClientConfig, NovuSubscriberData } from "../../config/novu";
+  getResendConfig,
+  getVapidConfig,
+  isVapidConfigured,
+  getExpoAccessToken,
+  isBetterNotifyConfigured,
+  NotificationRoutes,
+} from "../../config/notifications";
+export type {
+  SubscriberData,
+  ResendConfig,
+  VapidConfig,
+  NotificationRoute,
+} from "../../config/notifications";

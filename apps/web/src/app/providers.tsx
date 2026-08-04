@@ -10,8 +10,8 @@ import { useState } from "react";
 import { I18nextProvider } from "react-i18next";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-// Note: @novu/nextjs Inbox component handles its own provider context
-// No need for a separate NovuProvider wrapper
+// Note: notifications are read from the self-hosted inbox via API hooks;
+// no external notification provider wrapper is needed
 
 // Note: InactivityLogoutProvider is now in the (private) layout
 // to avoid initializing auth on public pages (privacy, terms, etc.)

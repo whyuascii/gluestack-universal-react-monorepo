@@ -91,10 +91,13 @@ export const revenuecatProvider: SubscriptionProvider = {
   verifyWebhook(payload: string, signature: string): boolean {
     const secret = getWebhookSecret();
 
-    // If no secret configured, skip verification (dev mode)
+    // FAIL CLOSED: with no secret configured we cannot verify authenticity, so
+    // reject the webhook rather than trusting it. (Matches the Polar provider.)
+    // An unverified webhook can forge subscription state, so a missing secret
+    // must never fail open. Set REVENUECAT_WEBHOOK_SECRET to enable processing.
     if (!secret) {
-      console.warn("[RevenueCat] No webhook secret configured, skipping verification");
-      return true;
+      console.warn("[RevenueCat] REVENUECAT_WEBHOOK_SECRET not configured");
+      return false;
     }
 
     if (!signature) {

@@ -1,7 +1,7 @@
 /**
  * Push Notification Service
  *
- * Handles sending push notifications via the provider system (Novu + Expo Push).
+ * Handles sending push notifications via the provider system (better-notify + Expo Push).
  */
 
 import type { PushNotification } from "../types";
@@ -23,7 +23,7 @@ export interface PushNotificationService {
 
 /**
  * Push Notification Service Implementation
- * Uses the provider system (Novu) for delivery
+ * Uses the provider system (better-notify) for delivery
  */
 class PushService implements PushNotificationService {
   async send(

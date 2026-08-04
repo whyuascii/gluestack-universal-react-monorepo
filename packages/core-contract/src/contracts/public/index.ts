@@ -6,6 +6,7 @@
  * - waitlist: Pre-launch signup
  * - analytics: Event tracking (optional auth)
  */
+import { adminRoles, systemStatuses } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -16,7 +17,7 @@ import { z } from "zod";
 export const healthContract = {
   check: oc.route({ method: "GET", path: "/public/health" }).output(
     z.object({
-      status: z.enum(["ok", "degraded", "error"]),
+      status: z.enum(systemStatuses),
       timestamp: z.string(),
       version: z.string().optional(),
     })
@@ -88,7 +89,7 @@ export const analyticsContract = {
 export const AdminInviteVerifySchema = z.object({
   userId: z.string(),
   email: z.string().email(),
-  adminRole: z.enum(["read_only", "support_rw", "super_admin"]),
+  adminRole: z.enum(adminRoles),
   name: z.string().nullable(),
 });
 

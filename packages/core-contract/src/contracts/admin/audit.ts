@@ -4,6 +4,7 @@
  * Endpoints for viewing audit logs.
  * Requires read_only+ role.
  */
+import { auditTargetTypes } from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
@@ -16,7 +17,7 @@ export const AuditLogEntrySchema = z.object({
   adminUserId: z.string(),
   adminUserEmail: z.string(),
   action: z.string(),
-  targetType: z.enum(["user", "tenant", "subscription", "admin_user", "webhook_event", "system"]),
+  targetType: z.enum(auditTargetTypes),
   targetId: z.string().nullable(),
   reason: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
@@ -50,9 +51,7 @@ export const auditContract = {
       PaginationInput.merge(DateRangeInput).extend({
         adminUserId: z.string().optional(),
         action: z.string().optional(),
-        targetType: z
-          .enum(["user", "tenant", "subscription", "admin_user", "webhook_event", "system"])
-          .optional(),
+        targetType: z.enum(auditTargetTypes).optional(),
         targetId: z.string().optional(),
       })
     )
@@ -76,14 +75,7 @@ export const auditContract = {
     .route({ method: "GET", path: "/admin/audit-logs/target/{targetType}/{targetId}" })
     .input(
       PaginationInput.extend({
-        targetType: z.enum([
-          "user",
-          "tenant",
-          "subscription",
-          "admin_user",
-          "webhook_event",
-          "system",
-        ]),
+        targetType: z.enum(auditTargetTypes),
         targetId: z.string(),
       })
     )

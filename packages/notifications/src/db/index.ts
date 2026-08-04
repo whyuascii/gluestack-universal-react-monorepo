@@ -21,7 +21,7 @@ export { getPreferences, upsertPreferences, initializeUserPreferences } from "./
 // Delivery audit
 export { logDelivery, getDeliveries } from "./delivery";
 
-// Targets (Novu subscriber + Expo push token mapping + activity tracking)
+// Targets (Expo push token + web push subscription mapping + activity tracking)
 export {
   getNotificationTarget,
   upsertNotificationTarget,

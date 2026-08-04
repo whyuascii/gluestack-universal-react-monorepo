@@ -89,7 +89,7 @@ You can use either Supabase Studio (port 54323) or Drizzle Studio for viewing/ed
 Supabase Local includes [Mailpit](http://127.0.0.1:54324) for testing emails. This is useful for:
 
 - Testing auth emails (verification, password reset)
-- Testing notification emails from Novu/Resend
+- Testing notification emails from Resend
 - Previewing email templates without sending real emails
 
 > **Note:** This app uses **Better Auth** for authentication and **Resend** for emails, not Supabase Auth. Mailpit catches emails sent via Resend's test mode.

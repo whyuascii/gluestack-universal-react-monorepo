@@ -45,7 +45,6 @@ export {
   // Query hooks
   useNotificationList,
   useUnreadCount,
-  useSubscriberHash,
   // Mutation hooks
   useMarkAsRead,
   useMarkAllAsRead,
@@ -86,12 +85,6 @@ export { useInAppNotifications } from "./hooks/useInAppNotifications";
 // Old components
 export { NotificationToast } from "./components/NotificationToast";
 export type { NotificationToastProps } from "./components/NotificationToast";
-
-// =============================================================================
-// Configuration
-// =============================================================================
-
-export { getNovuClientConfig, getNovuAppId, isNovuConfigured } from "./providers/push";
 
 // =============================================================================
 // Services (client-side)

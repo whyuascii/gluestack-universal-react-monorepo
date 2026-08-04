@@ -41,6 +41,7 @@
     "generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@app/config": "workspace:*",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.44.7",
     "drizzle-zod": "^0.7.0",

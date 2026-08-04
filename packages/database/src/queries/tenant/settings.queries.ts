@@ -1,11 +1,11 @@
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { notificationPreferences, tenantMembers, user } from "../../schema/tables";
 import type {
   NotificationPreferences,
   InsertNotificationPreferences,
   UpdateNotificationPreferences,
 } from "../../dto";
+import { notificationPreferences, tenantMembers, user } from "../../schema/tables";
 
 /**
  * Notification Preferences Queries

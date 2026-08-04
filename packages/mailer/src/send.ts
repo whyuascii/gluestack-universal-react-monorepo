@@ -3,9 +3,9 @@
  */
 
 import { render } from "@react-email/components";
-import * as templates from "./templates";
 import { t } from "./i18n";
 import { getMailerProvider } from "./providers";
+import * as templates from "./templates";
 import type { EmailTemplate, SendEmailParams, SendTemplateEmailParams } from "./types";
 
 /**

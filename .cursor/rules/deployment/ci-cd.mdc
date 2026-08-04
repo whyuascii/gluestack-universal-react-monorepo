@@ -28,10 +28,9 @@ Organize workflows by purpose:
 .github/workflows/
 ├── ci.yml              # Main CI (lint, typecheck, build, test)
 ├── pr-check.yml        # PR validation
-├── test-coverage.yml   # Coverage reports
-├── dependency-review.yml # Security scanning
-├── deploy-api.yml      # API deployment
-├── deploy-web.yml      # Web deployment
+├── dependency-review.yml # Dependency vulnerability scanning
+├── security.yml        # Secret scanning (gitleaks) + SAST (semgrep)
+├── deploy.yml          # Provider-agnostic image build + push (GHCR)
 ├── stale.yml           # Issue/PR management
 └── release.yml         # Release automation
 ```

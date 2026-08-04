@@ -2,7 +2,7 @@ import { onError } from "@orpc/server";
 import { OpenAPIHandler } from "@orpc/openapi/fastify";
 import type { ServerAnalyticsContext } from "@app/analytics/server";
 import { handleError } from "./lib/errors";
-import { router } from "./orpc-routes";
+import { router } from "./routes";
 
 /**
  * oRPC OpenAPI Handler with Fastify native integration

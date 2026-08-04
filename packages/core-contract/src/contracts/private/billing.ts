@@ -3,27 +3,31 @@
  *
  * Authenticated endpoints for subscription and payment management.
  */
+import {
+  subscriptionTiers,
+  subscriptionStatuses,
+  subscriptionProviders,
+  type SubscriptionTier,
+  type SubscriptionFeatures,
+  type TenantEntitlements,
+} from "@app/config";
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
+// Re-export the config-owned entitlement types so existing importers that pull them
+// from @app/core-contract keep working (config is the single source of truth).
+export type { SubscriptionTier, SubscriptionFeatures, TenantEntitlements };
+
 // =============================================================================
-// Schemas
+// Schemas (built against the @app/config enums — never inline the arrays here)
 // =============================================================================
 
-export const SubscriptionTierSchema = z.enum(["free", "pro", "enterprise"]);
-export type SubscriptionTier = z.infer<typeof SubscriptionTierSchema>;
+export const SubscriptionTierSchema = z.enum(subscriptionTiers);
 
-export const SubscriptionStatusSchema = z.enum([
-  "trialing",
-  "active",
-  "past_due",
-  "canceled",
-  "expired",
-  "paused",
-]);
+export const SubscriptionStatusSchema = z.enum(subscriptionStatuses);
 export type SubscriptionStatusType = z.infer<typeof SubscriptionStatusSchema>;
 
-export const SubscriptionProviderSchema = z.enum(["polar", "revenuecat"]);
+export const SubscriptionProviderSchema = z.enum(subscriptionProviders);
 export type SubscriptionProviderType = z.infer<typeof SubscriptionProviderSchema>;
 
 export const SubscriptionFeaturesSchema = z.object({
@@ -33,7 +37,6 @@ export const SubscriptionFeaturesSchema = z.object({
   prioritySupport: z.boolean(),
   maxMembers: z.number(), // -1 = unlimited
 });
-export type SubscriptionFeatures = z.infer<typeof SubscriptionFeaturesSchema>;
 
 export const ActiveSubscriptionSchema = z.object({
   status: SubscriptionStatusSchema,
@@ -49,7 +52,6 @@ export const TenantEntitlementsSchema = z.object({
   features: SubscriptionFeaturesSchema,
   subscription: ActiveSubscriptionSchema.optional(),
 });
-export type TenantEntitlements = z.infer<typeof TenantEntitlementsSchema>;
 
 // =============================================================================
 // Billing Contract

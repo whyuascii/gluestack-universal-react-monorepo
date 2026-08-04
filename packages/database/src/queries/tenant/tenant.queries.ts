@@ -1,6 +1,5 @@
 import { eq, and } from "drizzle-orm";
 import { db } from "../../db";
-import { tenants, tenantMembers, user } from "../../schema/tables";
 import type {
   Tenant,
   InsertTenant,
@@ -9,6 +8,7 @@ import type {
   InsertTenantMember,
   UpdateTenantMember,
 } from "../../dto";
+import { tenants, tenantMembers, user } from "../../schema/tables";
 
 export const TenantQueries = {
   /**

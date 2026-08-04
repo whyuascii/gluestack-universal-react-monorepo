@@ -4,12 +4,22 @@ This directory contains CI/CD workflows for the monorepo.
 
 ## 📋 Available Workflows
 
+| Workflow          | File                    | Purpose                                      |
+| ----------------- | ----------------------- | -------------------------------------------- |
+| CI                | `ci.yml`                | Lint, typecheck, build                       |
+| PR Check          | `pr-check.yml`          | Fast PR validation + smart CI                |
+| Security          | `security.yml`          | Secret scan (gitleaks) + SAST (semgrep)      |
+| Dependency Review | `dependency-review.yml` | Flags vulnerable dependency changes          |
+| Deploy            | `deploy.yml`            | Build & push API/Web images to ghcr.io       |
+| Release           | `release.yml`           | release-please version PRs / GitHub releases |
+| Stale             | `stale.yml`             | Marks and closes inactive issues/PRs         |
+
 ### 1. CI Workflow (`ci.yml`)
 
 **Triggers:**
 
-- Push to `main` or `develop` branches
-- Pull requests to `main` or `develop`
+- Push to `main` or `release/**` branches
+- Pull requests to `main` or `release/**`
 - Manual dispatch
 
 **Jobs:**
@@ -55,33 +65,35 @@ This directory contains CI/CD workflows for the monorepo.
 
 **Duration:** ~3-5 minutes
 
-### 3. Test Coverage Workflow (`test-coverage.yml`)
+### 3. Security Workflow (`security.yml`)
 
 **Triggers:**
 
 - Push to `main`
 - Pull requests to `main`
+- Weekly schedule (Mondays 06:00 UTC)
 - Manual dispatch
 
 **Jobs:**
 
-- **coverage** - Runs tests with coverage reporting
+- **gitleaks** - Secret scanning across git history
+- **semgrep** - Static analysis (SAST) with `p/default` + `p/typescript` + `p/nodejs`
 
 **Features:**
 
-- ✅ Generates coverage reports
-- ✅ Uploads to Codecov (if configured)
-- ✅ Adds coverage summary to job summary
-- ✅ Archives coverage artifacts
-- ✅ PostgreSQL for integration tests
+- ✅ gitleaks is free for public repos (no license/secret required)
+- ✅ semgrep fails only on `ERROR` severity (reviewer-friendly; advisories stay informational)
+- ✅ Uploads semgrep SARIF as an artifact
+- ✅ Least-privilege `permissions:` (only `GITHUB_TOKEN`)
+- ✅ Concurrency cancellation
 
-**Duration:** ~6-10 minutes
+**Duration:** ~2-4 minutes
 
 ### 4. Dependency Review Workflow (`dependency-review.yml`)
 
 **Triggers:**
 
-- Pull requests to `main` or `develop`
+- Pull requests to `main`
 
 **Jobs:**
 
@@ -149,6 +161,35 @@ git push origin v1.0.0
 ```
 
 **Duration:** ~1-2 minutes
+
+### 7. Deploy Workflow (`deploy.yml`)
+
+**Triggers:**
+
+- Push of a release tag (`v*.*.*`)
+- Manual dispatch with a `target` input (`both` | `api` | `web`)
+
+**Jobs:**
+
+- **plan** - Resolves which image(s) to build from the trigger/input
+- **deploy-api** - Builds `apps/api/Dockerfile` and pushes to ghcr.io
+- **deploy-web** - Builds `apps/web/Dockerfile` and pushes to ghcr.io
+
+**Features:**
+
+- ✅ Provider-agnostic: publishes OCI images to GitHub Container Registry (ghcr.io)
+- ✅ No cloud credentials — uses the built-in `GITHUB_TOKEN`
+- ✅ Tags images with git SHA, `latest`, and semver on tag pushes
+- ✅ Least-privilege `permissions:` (`contents: read`, `packages: write`)
+- ✅ Includes commented-out AWS ECR publishing via **OIDC** (short-lived role, never static keys)
+- ✅ The same image runs on any container host (ECS/App Runner, Cloud Run, Fly.io, Render, Kubernetes)
+
+> **Migration note:** This replaces the former `deploy-api.yml` (AWS App Runner via ECR
+> using static `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`) and `deploy-web.yml`
+> (AWS Amplify auto-build), which were cloud-locked. To publish to AWS instead of
+> ghcr.io, enable the OIDC blocks inside `deploy.yml`.
+
+**Duration:** ~3-6 minutes
 
 ## 🚀 Optimization Features
 

@@ -22,6 +22,9 @@
  * - Helper functions (isProOrHigher, getDaysUntilExpiry, etc.)
  */
 
+// Enums (single source of truth for shared const arrays + union types)
+export * from "./enums";
+
 // RBAC (Role-Based Access Control)
 export * from "./rbac";
 

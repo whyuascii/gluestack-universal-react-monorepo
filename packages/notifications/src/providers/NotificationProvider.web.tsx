@@ -1,7 +1,7 @@
 /**
  * Notification Provider (Web)
  *
- * Provides notification context for web apps using Novu.
+ * Provides notification context for web apps using the browser Notification API.
  * In-app notifications are delivered via SSE stream.
  * Push notifications are handled by the service worker.
  */

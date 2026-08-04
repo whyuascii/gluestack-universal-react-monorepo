@@ -11,9 +11,9 @@
  *   logger.error("Something failed", { error, userId, traceId });
  */
 
-import { logs, SeverityNumber, Logger as OtelLogger } from "@opentelemetry/api-logs";
-import type { ServerAnalyticsContext } from "./types";
+import { logs, SeverityNumber, type Logger as OtelLogger } from "@opentelemetry/api-logs";
 import { shouldLogSeverity } from "./otel-config";
+import type { ServerAnalyticsContext } from "./types";
 
 export interface LogContext extends Record<string, unknown> {
   // Request/user context

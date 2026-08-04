@@ -5,7 +5,7 @@ description: Use when adding new features, screens, API endpoints, or database t
 
 # Building Features
 
-Guide for building features in the cross-platform monorepo. For full feature builds with agent coordination, use `build-feature` instead.
+Guide for building features in the cross-platform monorepo. For full feature builds with agent coordination, use `orchestrator` instead.
 
 > **Shared rules apply:** See README for type safety, i18n, screens, error states, responsive design, and mobile auth requirements.
 
@@ -27,26 +27,31 @@ Guide for building features in the cross-platform monorepo. For full feature bui
 
 ## Where Code Goes
 
-| What                    | Location                                    |
-| ----------------------- | ------------------------------------------- |
-| Reusable button/input   | `packages/components/src/`                  |
-| oRPC contract           | `packages/core-contract/src/contracts/`     |
-| API route (private)     | `apps/api/src/orpc-routes/private/index.ts` |
-| API route (public)      | `apps/api/src/orpc-routes/public/index.ts`  |
-| Action (business logic) | `apps/api/src/actions/`                     |
-| Database table          | `packages/database/src/schema/tables/`      |
-| RBAC config             | `packages/config/src/rbac/`                 |
-| Application event       | `apps/api/src/lib/events.ts`                |
-| Notification handler    | `apps/api/src/lib/notification-handlers.ts` |
-| React query hook        | `packages/ui/src/hooks/queries/`            |
-| React mutation hook     | `packages/ui/src/hooks/mutations/`          |
-| Authenticated screen    | `packages/ui/src/screens/private/`          |
-| Auth screen             | `packages/ui/src/screens/auth/`             |
-| Translation strings     | `packages/i18n/src/locales/{en,es}/`        |
-| Web route (private)     | `apps/web/src/app/(private)/`               |
-| Mobile route (private)  | `apps/mobile/src/app/(private)/`            |
+| What                     | Location                                         |
+| ------------------------ | ------------------------------------------------ |
+| Reusable button/input    | `packages/components/src/`                       |
+| Enum (SSOT)              | `packages/config/src/enums/`                     |
+| oRPC contract            | `packages/core-contract/src/contracts/`          |
+| API route (private)      | `apps/api/src/routes/private/<domain>.routes.ts` |
+| API route (public)       | `apps/api/src/routes/public/<domain>.routes.ts`  |
+| Service (business logic) | `apps/api/src/services/<domain>.service.ts`      |
+| Database table           | `packages/database/src/schema/tables/`           |
+| RBAC config              | `packages/config/src/rbac/`                      |
+| Application event        | `apps/api/src/lib/events.ts`                     |
+| Notification handler     | `apps/api/src/lib/notification-handlers.ts`      |
+| React query hook         | `packages/ui/src/hooks/queries/`                 |
+| React mutation hook      | `packages/ui/src/hooks/mutations/`               |
+| Authenticated screen     | `packages/ui/src/screens/private/`               |
+| Auth screen              | `packages/ui/src/screens/auth/`                  |
+| Translation strings      | `packages/i18n/src/locales/{en,es}/`             |
+| Web route (private)      | `apps/web/src/app/(private)/`                    |
+| Mobile route (private)   | `apps/mobile/src/app/(private)/`                 |
 
 ## Building Step-by-Step
+
+### 0. Enums (if needed)
+
+Add any new enum arrays to `packages/config/src/enums/<domain>.ts` (barrel `enums/index.ts`, re-exported from `@app/config`) BEFORE using them. Never inline `z.enum([...])` or `as const` arrays in contracts, schema, or UI — import the shared array (`z.enum(adminRoles)`, `text("role").$type<AdminRole>()`).
 
 ### 1. Database (if needed)
 
@@ -66,11 +71,11 @@ export const settingsContract = {
 // Export from packages/core-contract/src/router.ts
 ```
 
-### 3. Action Class
+### 3. Service Class
 
 ```typescript
-// apps/api/src/actions/settings.ts — use throwError() for errors
-export class SettingsActions {
+// apps/api/src/services/settings.service.ts — use throwError() for errors
+export class SettingsService {
   static async get(context: AuthContext) {
     if (!context.user) throwError("UNAUTHORIZED", "errors.unauthorized");
     return { emailNotifications: true };
@@ -80,13 +85,15 @@ export class SettingsActions {
 
 ### 4. Route Handler
 
-Add to appropriate access level file (`private/index.ts` for most routes):
+Add to the domain route file for the access level (`private/settings.routes.ts` for most routes):
 
 ```typescript
+// apps/api/src/routes/private/settings.routes.ts
 import { os } from "../_implementer";
+import { SettingsService } from "../../services/settings.service";
 const settingsGet = os.private.user.settings.get
   .use(authMiddleware)
-  .handler(async ({ context }) => SettingsActions.get(context));
+  .handler(async ({ context }) => SettingsService.get(context));
 ```
 
 ### 5. UI Hooks
@@ -136,8 +143,9 @@ export default function Settings() { return <SettingsScreen signOut={signOut} />
 | Mobile missing signOut prop   | Pass `signOut` from `@app/auth/client/native`   |
 | Use old apiClient             | Use oRPC client from `@app/ui`                  |
 | Skip core-contract            | Always define contracts first                   |
-| Business logic in routes      | Put in `apps/api/src/actions/`                  |
-| Import `os` from @orpc/server | Import from `./_implementer`                    |
+| Business logic in routes      | Put in `apps/api/src/services/`                 |
+| Inline `z.enum([...])`        | Add array to `@app/config`, import it           |
+| Import `os` from @orpc/server | Import from `../_implementer`                   |
 | Throw raw Error in actions    | Use `throwError()` from `lib/errors.ts`         |
 | Use sentryMiddleware          | Removed — errors captured by handler.ts onError |
 
@@ -145,16 +153,17 @@ export default function Settings() { return <SettingsScreen signOut={signOut} />
 
 When in doubt, check these files for patterns:
 
-- Actions: `apps/api/src/actions/me.ts`
-- Routes: `apps/api/src/orpc-routes/private/index.ts`
+- Services: `apps/api/src/services/me.service.ts`
+- Routes: `apps/api/src/routes/private/me.routes.ts`
 - Screens: `packages/ui/src/screens/private/settings/`
 - Hooks: `packages/ui/src/hooks/mutations/useSettings.ts`
 
 ## Verification Checklist
 
 - [ ] `pnpm typecheck` passes (no `any`, no `@ts-nocheck`)
+- [ ] Enums in `@app/config` (no inline `z.enum([...])`/`as const` arrays)
 - [ ] Contract in `core-contract`, exported from `router.ts`
-- [ ] Action uses `throwError()`, correct middleware stack
+- [ ] Service uses `throwError()`, correct middleware stack
 - [ ] Screen in `packages/ui/src/screens/`, responsive on all breakpoints
 - [ ] Translations in ALL languages (`packages/i18n/src/locales/`)
 - [ ] Mobile passes platform-specific auth (signOut)

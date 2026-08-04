@@ -86,7 +86,7 @@ Skills are specialized agents with domain knowledge, tool restrictions, and focu
 
 | Skill               | What It Does                                    | How to Trigger                          |
 | ------------------- | ----------------------------------------------- | --------------------------------------- |
-| `build-feature`     | Orchestrates all agents for end-to-end delivery | "Build me a [feature]"                  |
+| `orchestrator`      | Orchestrates all agents for end-to-end delivery | "Build me a [feature]"                  |
 | `screen-builder`    | Creates screens across packages/ui + app routes | "Create a new [name] screen"            |
 | `building-features` | Reference guide for feature implementation      | "Add a [feature] with endpoints and UI" |
 | `frontend-designer` | Designs component specs before implementation   | "Design the UI for [feature]"           |
@@ -103,7 +103,7 @@ Skills are specialized agents with domain knowledge, tool restrictions, and focu
 
 ```
 I need to...
-├── Build a complete feature              → build-feature (orchestrator)
+├── Build a complete feature              → orchestrator
 ├── Create a screen with routes           → screen-builder
 ├── Design before implementing            → frontend-designer
 ├── Add API endpoints                     → backend-developer
@@ -199,8 +199,8 @@ Or: `/new-endpoint`
 **Claude follows the contract-first approach:**
 
 1. Define oRPC contract in `packages/core-contract/`
-2. Create action class in `apps/api/src/actions/`
-3. Wire route handler in `apps/api/src/orpc-routes/`
+2. Create service class in `apps/api/src/services/<domain>.service.ts`
+3. Wire route handler in `apps/api/src/routes/<scope>/<domain>.routes.ts`
 4. Create query/mutation hooks in `packages/ui/src/hooks/`
 5. Run `pnpm typecheck`
 
@@ -565,7 +565,7 @@ cd ../my-app-billing
 git rebase main
 ```
 
-**Use the orchestrator in each worktree.** Within a single worktree, Claude's `build-feature` orchestrator handles the full pipeline (design → backend → frontend → tests → review) for that feature.
+**Use the orchestrator in each worktree.** Within a single worktree, Claude's `orchestrator` skill handles the full pipeline (design → backend → frontend → tests → review) for that feature.
 
 **Commit frequently in each worktree.** Small, focused commits make conflict resolution easier during the merge phase.
 
@@ -609,7 +609,7 @@ Day 5
 ```
 # Good — clear scope
 > Create the API endpoint for listing team members with pagination, filtering
-> by role, and search by name. Include the oRPC contract and action class.
+> by role, and search by name. Include the oRPC contract and service class.
 
 # Vague — Claude has to guess
 > Add team members API

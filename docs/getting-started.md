@@ -8,39 +8,74 @@ Before you begin, ensure you have:
 
 - **Node.js** 18+ ([download](https://nodejs.org/))
 - **pnpm** 9+ (`npm install -g pnpm`)
-- **PostgreSQL** via one of:
-  - [Supabase CLI](https://supabase.com/docs/guides/cli) (recommended for local dev)
-  - [Docker](https://www.docker.com/products/docker-desktop/)
-  - Cloud provider (Neon, Supabase, etc.)
+- **Docker** ([Docker Desktop](https://www.docker.com/products/docker-desktop/)) — for the local Postgres database
 
-## Quick Start
+> No Docker? You can point the app at a hosted Postgres instead (Neon, Supabase, etc.).
+> See [Troubleshooting](#pnpm-setup-fails-because-docker-isnt-installed).
 
-### 1. Clone and Install
+## Quick Start (the fast path)
+
+One command takes you from a fresh clone to a migrated database:
 
 ```bash
 # Clone the repository
 git clone <your-repo-url> my-app
 cd my-app
 
-# Install dependencies
+# Bootstrap everything
+pnpm setup
+```
+
+`pnpm setup` runs [`scripts/setup.sh`](../scripts/setup.sh), which:
+
+1. Checks prerequisites (Node 18+, pnpm 9+, Docker)
+2. Installs dependencies (`pnpm install`)
+3. Creates `.env` from `.env.example` (leaves an existing `.env` untouched)
+4. Starts the local Postgres container (`docker compose up -d db`)
+5. Runs database migrations (`pnpm db:migrate`)
+6. Validates your environment (`pnpm env:check`)
+
+Every step is idempotent, so the script is safe to re-run. Useful flags:
+
+```bash
+pnpm setup --skip-db     # Don't start Docker or migrate (use a hosted DB)
+pnpm setup --skip-env    # Don't create .env from .env.example
+pnpm setup --help        # Show all options
+```
+
+When it finishes, open `.env` to fill in any required secrets (see
+[Configure your environment](#configure-your-environment)), then start the apps:
+
+```bash
+pnpm dev
+```
+
+Jump to [What's Running?](#whats-running) to confirm everything is up.
+
+---
+
+## Manual Setup (what `pnpm setup` does under the hood)
+
+Prefer to run the steps yourself, or the script didn't fit your setup? Do it by hand.
+
+### 1. Install dependencies
+
+```bash
 pnpm install
 ```
 
-### 2. Set Up Environment
+### 2. Configure your environment
 
 ```bash
 # Copy the example environment file
 cp .env.example .env
-
-# Validate your configuration
-pnpm env:check
 ```
 
 Edit `.env` and set the required values. At minimum you need:
 
 ```bash
-# Database
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+# Database — matches docker-compose.yml (service `db`, database `app`)
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app
 
 # Auth (generate with: openssl rand -base64 32)
 BETTER_AUTH_SECRET=your-secret-key-min-32-characters-long
@@ -49,48 +84,49 @@ BETTER_AUTH_SECRET=your-secret-key-min-32-characters-long
 RESEND_API_KEY=re_your_api_key
 ```
 
-### 3. Start Database
-
-**Option A: Supabase (Recommended)**
+Validate your configuration at any time:
 
 ```bash
-# Install Supabase CLI if you haven't
-npm install -g supabase
-
-# Start local Supabase (includes Postgres, Auth UI, Storage, etc.)
-npx supabase start
-
-# Your DATABASE_URL is: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+pnpm env:check
 ```
 
-**Option B: Docker**
+### 3. Start the database
+
+The repo ships a `docker-compose.yml` with a `db` service (Postgres 16, database
+name `app`, on port `5432`, user/password `postgres`/`postgres`). Start just the
+database:
 
 ```bash
-docker run --name postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres
-
-# Your DATABASE_URL is: postgresql://postgres:postgres@localhost:5432/postgres
+docker compose up -d db
 ```
 
-### 4. Run Migrations
+This matches the default `DATABASE_URL` above
+(`postgresql://postgres:postgres@localhost:5432/app`). No extra configuration needed.
+
+> **Using a hosted Postgres instead?** Skip this step and set `DATABASE_URL` in
+> `.env` to your provider's connection string (Neon, Supabase, etc.).
+
+### 4. Run migrations
 
 ```bash
 # Apply database migrations
 pnpm db:migrate
 
-# (Optional) View database in browser
+# (Optional) Browse the database in your browser
 pnpm db:studio
 ```
 
-### 5. Start Development
+### 5. Start development
 
 ```bash
 # Start all apps (web + mobile + api)
 pnpm dev
 
 # Or start specific apps
-pnpm dev:web      # Web only (http://localhost:3000)
-pnpm dev:api      # API only (http://localhost:3030)
-pnpm dev:mobile   # Mobile only (Expo)
+pnpm dev:web      # Web only    (http://localhost:3000)
+pnpm dev:api      # API only    (http://localhost:3030)
+pnpm dev:mobile   # Mobile only (Expo, http://localhost:8081)
+pnpm dev:admin    # Admin only  (http://localhost:3001)
 ```
 
 ## What's Running?
@@ -99,7 +135,8 @@ pnpm dev:mobile   # Mobile only (Expo)
 | ------------------ | --------------------- | --------------------------- |
 | **Web**            | http://localhost:3000 | Next.js 15 web application  |
 | **API**            | http://localhost:3030 | Fastify API server          |
-| **Mobile**         | Expo Go app           | React Native via Expo       |
+| **Mobile**         | http://localhost:8081 | React Native via Expo       |
+| **Admin**          | http://localhost:3001 | Internal admin portal       |
 | **Drizzle Studio** | http://localhost:4983 | Database GUI (when running) |
 
 ## Verify Everything Works
@@ -108,7 +145,7 @@ pnpm dev:mobile   # Mobile only (Expo)
 
 ```bash
 curl http://localhost:3030/health
-# Should return: {"status":"ok","timestamp":"..."}
+# Should return: {"status":"ok"}
 ```
 
 ### Test the Web App
@@ -121,7 +158,7 @@ curl http://localhost:3030/health
 ### Test Mobile
 
 1. Install "Expo Go" on your phone
-2. Scan the QR code from the terminal
+2. Scan the QR code from the terminal (or open http://localhost:8081)
 3. The app should load with the same login screen
 
 ## Project Structure Overview
@@ -131,7 +168,8 @@ my-app/
 ├── apps/
 │   ├── web/          # Next.js web app
 │   ├── mobile/       # Expo mobile app
-│   └── api/          # Fastify API server
+│   ├── api/          # Fastify API server
+│   └── admin/        # Internal admin portal
 │
 ├── packages/
 │   ├── ui/           # Shared screens & hooks (YOUR CODE)
@@ -142,24 +180,26 @@ my-app/
 │   ├── auth/         # Better Auth (configured)
 │   ├── database/     # Drizzle ORM (extend schemas)
 │   ├── analytics/    # PostHog (configured)
-│   ├── subscriptions/ # RevenueCat (configured)
-│   ├── notifications/ # Novu + Expo Push (configured)
+│   ├── subscriptions/ # Polar + RevenueCat (configured)
+│   ├── notifications/ # Self-hosted inbox (DB+SSE) + better-notify + Expo Push (configured)
 │   ├── mailer/       # Resend emails (configured)
 │   │
 │   ├── config/       # RBAC, constants
 │   └── core-contract/ # oRPC contracts (API types)
 │
 ├── docs/             # Documentation
-├── config/           # Environment templates
 └── .env.example      # Environment variables
 ```
 
+For the full layout and how the layers fit together, see
+[ARCHITECTURE.md](./ARCHITECTURE.md).
+
 **Key insight:** Most of your code will live in:
 
-- `packages/ui/` - Screens, hooks, business logic
-- `packages/i18n/` - Translations
-- `packages/tailwind-config/` - Theme customization
-- `apps/*/src/app/` - Routing and pages
+- `packages/ui/` — Screens, hooks, business logic
+- `packages/i18n/` — Translations
+- `packages/tailwind-config/` — Theme customization
+- `apps/*/src/app/` — Routing and pages
 
 ## Common Commands
 
@@ -169,6 +209,7 @@ pnpm dev              # Start all apps
 pnpm dev:web          # Start web only
 pnpm dev:api          # Start API only
 pnpm dev:mobile       # Start mobile only
+pnpm dev:admin        # Start admin only
 
 # Database
 pnpm db:migrate       # Run migrations
@@ -187,17 +228,32 @@ pnpm env:check        # Validate environment variables
 
 ## Troubleshooting
 
-### "Connection refused" to database
+### `pnpm setup` fails because Docker isn't installed
 
-Make sure your database is running:
+`pnpm setup` uses Docker for the local database. If Docker isn't installed or the
+daemon isn't running, use a hosted Postgres instead:
+
+1. Create a database with a provider like [Neon](https://neon.tech) or
+   [Supabase](https://supabase.com).
+2. Set `DATABASE_URL` in `.env` to that connection string.
+3. Re-run setup without the database step, then migrate:
 
 ```bash
-# For Supabase
-npx supabase status
-
-# For Docker
-docker ps
+pnpm setup --skip-db
+pnpm db:migrate
 ```
+
+### "Connection refused" to database
+
+Make sure the database container is running and healthy:
+
+```bash
+docker compose ps        # Check the `db` service status
+docker compose up -d db  # (Re)start it if needed
+```
+
+Confirm `DATABASE_URL` in `.env` matches `docker-compose.yml`:
+`postgresql://postgres:postgres@localhost:5432/app`.
 
 ### "Invalid origin" error on login
 
@@ -209,7 +265,7 @@ TRUSTED_ORIGINS=http://localhost:3000,http://localhost:8081,http://localhost:190
 
 ### Mobile app not connecting to API
 
-On mobile, `localhost` refers to the phone itself. Use your computer's IP:
+On mobile, `localhost` refers to the phone itself. Use your computer's LAN IP:
 
 ```bash
 # Find your IP
@@ -228,10 +284,11 @@ EXPO_PUBLIC_API_URL=http://192.168.1.100:3030
 
 ## Next Steps
 
-- **[Building Features](./BUILDING-FEATURES.md)** - Where to add your code
-- **[Customizing Brand](./CUSTOMIZING-BRAND.md)** - Themes, logos, copy
-- **[UI Components](./guides/UI-COMPONENTS.md)** - Error states, animations, permissions
-- **[Deploying](./DEPLOYING.md)** - Production deployment guide
+- **[Architecture](./ARCHITECTURE.md)** — How the monorepo fits together
+- **[Building Features](./BUILDING-FEATURES.md)** — Where to add your code
+- **[Customizing Brand](./CUSTOMIZING-BRAND.md)** — Themes, logos, copy
+- **[UI Components](./guides/UI-COMPONENTS.md)** — Error states, animations, permissions
+- **[Deploying](./DEPLOYING.md)** — Production deployment guide
 
 ## Need Help?
 

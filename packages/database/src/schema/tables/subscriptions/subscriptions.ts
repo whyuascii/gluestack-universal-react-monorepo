@@ -1,6 +1,6 @@
 import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
-import { tenants } from "../tenant/tenants";
 import { user } from "../auth/user";
+import { tenants } from "../tenant/tenants";
 
 /**
  * Subscription Status

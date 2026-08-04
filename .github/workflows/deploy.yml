@@ -1,0 +1,260 @@
+name: Deploy
+
+# Portable, provider-agnostic build & publish.
+#
+# Builds the API and Web container images and pushes them to the GitHub
+# Container Registry (ghcr.io) using the built-in GITHUB_TOKEN. No cloud
+# credentials and no vendor lock-in: the same OCI images run on any
+# container host (AWS ECS/App Runner, Google Cloud Run, Fly.io, Render,
+# a Kubernetes cluster, or a plain Docker host).
+#
+# Optional AWS ECR publishing via OIDC (no static keys) is included below
+# as clearly-marked, COMMENTED-OUT blocks you can enable per environment.
+
+on:
+  # Publish images when a release tag is pushed (e.g. v1.2.3).
+  push:
+    tags:
+      - "v*.*.*"
+  # Manual runs let you pick which image(s) to build.
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which image(s) to build and push"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - api
+          - web
+
+# Cancel in-progress runs for the same ref
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege:
+#   contents: read   -> checkout the source
+#   packages: write  -> push images to ghcr.io with GITHUB_TOKEN
+# (id-token: write is only needed for the optional AWS OIDC blocks below.)
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  # Resolves which targets to build from the trigger. A tag push builds both;
+  # a manual dispatch honors the chosen input.
+  plan:
+    name: Plan Targets
+    runs-on: ubuntu-latest
+    outputs:
+      build_api: ${{ steps.decide.outputs.build_api }}
+      build_web: ${{ steps.decide.outputs.build_web }}
+    steps:
+      - name: Decide targets
+        id: decide
+        env:
+          # Pass the workflow input via env (never interpolate ${{ }} straight into
+          # the shell — that is a script-injection vector; see semgrep
+          # run-shell-injection).
+          TARGET_INPUT: ${{ github.event.inputs.target }}
+        run: |
+          TARGET="$TARGET_INPUT"
+          # Tag pushes (no manual input) build both images.
+          if [ -z "$TARGET" ]; then
+            TARGET="both"
+          fi
+          if [ "$TARGET" = "both" ] || [ "$TARGET" = "api" ]; then
+            echo "build_api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_api=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$TARGET" = "both" ] || [ "$TARGET" = "web" ]; then
+            echo "build_web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-api:
+    name: Build & Push API Image
+    runs-on: ubuntu-latest
+    needs: plan
+    if: needs.plan.outputs.build_api == 'true'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}-api
+          tags: |
+            type=sha
+            type=raw,value=latest
+            type=semver,pattern={{version}}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ---------------------------------------------------------------------
+      # OPTIONAL: Publish the same image to AWS ECR using OIDC (no static keys)
+      # ---------------------------------------------------------------------
+      # This is intentionally COMMENTED OUT. Static AWS_ACCESS_KEY_ID /
+      # AWS_SECRET_ACCESS_KEY are NOT used here on purpose: OIDC lets GitHub
+      # assume a short-lived IAM role with no long-lived secrets stored in the
+      # repo. To enable:
+      #   1. Create a GitHub OIDC identity provider + IAM role in AWS.
+      #   2. Add `id-token: write` to this job's `permissions:` block above.
+      #   3. Replace the <AWS_ACCOUNT_ID> / role / region placeholders below.
+      # The resulting image is identical and runs on any container host.
+      #
+      # - name: Configure AWS credentials (OIDC, no static keys)
+      #   uses: aws-actions/configure-aws-credentials@v6
+      #   with:
+      #     role-to-assume: arn:aws:iam::<AWS_ACCOUNT_ID>:role/<your-oidc-role>
+      #     aws-region: <AWS_REGION>            # e.g. us-east-1
+      #
+      # - name: Log in to Amazon ECR
+      #   id: ecr-login
+      #   uses: aws-actions/amazon-ecr-login@v2
+      #
+      # - name: Build and push API image to ECR
+      #   uses: docker/build-push-action@v6
+      #   with:
+      #     context: .
+      #     file: apps/api/Dockerfile
+      #     platforms: linux/amd64
+      #     push: true
+      #     tags: |
+      #       ${{ steps.ecr-login.outputs.registry }}/app-api:${{ github.sha }}
+      #       ${{ steps.ecr-login.outputs.registry }}/app-api:latest
+      # ---------------------------------------------------------------------
+
+      - name: Summary
+        run: |
+          {
+            echo "### API image published :rocket:"
+            echo ""
+            echo "**Registry:** ghcr.io"
+            echo "**Tags:**"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+            echo "**Commit:** ${{ github.sha }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-web:
+    name: Build & Push Web Image
+    runs-on: ubuntu-latest
+    needs: plan
+    if: needs.plan.outputs.build_web == 'true'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Derive image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}-web
+          tags: |
+            type=sha
+            type=raw,value=latest
+            type=semver,pattern={{version}}
+
+      - name: Build and push Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ---------------------------------------------------------------------
+      # OPTIONAL: Publish the same image to AWS ECR using OIDC (no static keys)
+      # ---------------------------------------------------------------------
+      # Same rationale as the API job above: short-lived OIDC role, never
+      # static AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY. To enable, add
+      # `id-token: write` to this job's `permissions:` block and fill in the
+      # placeholders. (Note: the old deploy-web.yml relied on AWS Amplify
+      # auto-build; publishing an image here works with ECS/App Runner/Cloud
+      # Run/etc. instead.)
+      #
+      # - name: Configure AWS credentials (OIDC, no static keys)
+      #   uses: aws-actions/configure-aws-credentials@v6
+      #   with:
+      #     role-to-assume: arn:aws:iam::<AWS_ACCOUNT_ID>:role/<your-oidc-role>
+      #     aws-region: <AWS_REGION>            # e.g. us-east-1
+      #
+      # - name: Log in to Amazon ECR
+      #   id: ecr-login
+      #   uses: aws-actions/amazon-ecr-login@v2
+      #
+      # - name: Build and push Web image to ECR
+      #   uses: docker/build-push-action@v6
+      #   with:
+      #     context: .
+      #     file: apps/web/Dockerfile
+      #     platforms: linux/amd64
+      #     push: true
+      #     tags: |
+      #       ${{ steps.ecr-login.outputs.registry }}/app-web:${{ github.sha }}
+      #       ${{ steps.ecr-login.outputs.registry }}/app-web:latest
+      # ---------------------------------------------------------------------
+
+      - name: Summary
+        run: |
+          {
+            echo "### Web image published :globe_with_meridians:"
+            echo ""
+            echo "**Registry:** ghcr.io"
+            echo "**Tags:**"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+            echo "**Commit:** ${{ github.sha }}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -8,7 +8,6 @@
 export {
   useNotificationList,
   useUnreadCount,
-  useSubscriberHash,
   useMarkAsRead,
   useMarkAllAsRead,
   useArchiveNotification,

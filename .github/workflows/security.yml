@@ -1,0 +1,88 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Weekly scan catches newly-disclosed rules against unchanged code
+  schedule:
+    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+# Cancel in-progress runs for the same workflow and branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: default read-only for all jobs
+permissions:
+  contents: read
+
+jobs:
+  # Secret scanning: detects committed credentials, tokens, and keys.
+  gitleaks:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          # Full history so gitleaks can scan every commit on PRs / pushes
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          # GITHUB_TOKEN is auto-provided; used only to annotate the run.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # NOTE: gitleaks-action is free for public repositories. No
+          # GITLEAKS_LICENSE secret is required here. (A license is only
+          # needed for private/organization repos.)
+
+  # Static analysis (SAST): scans TypeScript / Node source for common
+  # security anti-patterns using the official Semgrep container.
+  semgrep:
+    name: SAST (semgrep)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # Run inside the official image so the `semgrep` CLI is preinstalled.
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Run semgrep scan
+        # Curated rulesets: general best practices + TypeScript + Node.js.
+        # `--error` makes the job fail ONLY on findings of ERROR severity,
+        # so WARNING/INFO advisories surface in the logs and PR annotations
+        # without blocking the build. This is the reviewer-friendly default:
+        # high-confidence, high-severity issues gate merges while noisier
+        # advisory rules stay informational. Tighten later if desired.
+        run: |
+          semgrep scan \
+            --config p/default \
+            --config p/typescript \
+            --config p/nodejs \
+            --error \
+            --severity ERROR \
+            --sarif --output semgrep.sarif \
+            .
+        env:
+          # No SEMGREP_APP_TOKEN required for local ruleset scans.
+          SEMGREP_SEND_METRICS: "off"
+
+      - name: Upload semgrep SARIF
+        # Persist results even when the scan step fails, so findings are
+        # always available as an artifact for review.
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 7
+          if-no-files-found: ignore

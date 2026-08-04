@@ -2,7 +2,7 @@
  * Core Notification API
  * Main entry point for sending notifications
  *
- * Uses provider-agnostic push system - works with Novu or any
+ * Uses provider-agnostic push system - works with better-notify or any
  * provider that implements PushProvider interface.
  */
 

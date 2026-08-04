@@ -2,12 +2,12 @@
  * Push Provider Interface
  *
  * Provider-agnostic interface for push notification services.
- * Implementations: NovuPushProvider, NoOpPushProvider
+ * Implementations: BetterNotifyPushProvider, NoOpPushProvider
  *
  * Stack:
- * - Novu: In-app notifications + push orchestration
- * - Firebase/Expo Push: Mobile push delivery
- * - Resend: Email delivery (separate mailer package)
+ * - better-notify: delivery layer (Expo push, VAPID web push, Resend email)
+ * - Self-hosted in-app feed: DB inbox + SSE stream
+ * - @app/mailer: transactional auth emails (separate package)
  */
 
 /**
@@ -92,7 +92,7 @@ export interface SendPushResult {
  * Push Provider Interface
  *
  * Abstract interface that all push providers must implement.
- * Currently using Novu with Expo push integration for mobile.
+ * Currently using better-notify with a custom Expo transport for mobile.
  */
 export interface PushProvider {
   /** Provider name for logging/debugging */
@@ -152,7 +152,7 @@ export interface PushProvider {
 
   /**
    * Send an in-app notification to a user
-   * Delivered via Novu client SDK (NovuProvider) through WebSocket
+   * Delivered via the self-hosted DB inbox + SSE stream (no external service)
    */
   sendInApp(params: SendPushParams): Promise<SendPushResult>;
 
@@ -222,4 +222,4 @@ export interface PushProvider {
 /**
  * Provider type enum for factory
  */
-export type PushProviderType = "novu" | "none";
+export type PushProviderType = "betternotify" | "none";

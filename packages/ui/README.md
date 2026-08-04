@@ -12,8 +12,8 @@ import { ... } from "@app/ui/web";                                   // Web-spec
 import { ... } from "@app/ui/screens";                               // Screens only
 import { ... } from "@app/ui/analytics-web";                         // Web analytics
 import { ... } from "@app/ui/analytics-native";                      // Mobile analytics
-import { ... } from "@app/ui/notifications-web";                     // Web notifications (Novu)
-import { ... } from "@app/ui/notifications-native";                  // Mobile notifications (Novu)
+import { ... } from "@app/ui/notifications-web";                     // Web notifications (NotificationsInbox)
+import { ... } from "@app/ui/notifications-native";                  // Mobile notifications (NotificationsInbox)
 import { ... } from "@app/ui/subscriptions";                         // Subscription components
 ```
 
@@ -31,7 +31,7 @@ src/
 │   ├── queries/      # TanStack Query data fetching (useMe, useDashboard, useTodos, etc.)
 │   └── mutations/    # TanStack Query mutations (useTenants, useInvites, useTodos, etc.)
 ├── navigation/       # Cross-platform navigation context and hooks
-├── notifications/    # Novu notification components (web/native)
+├── notifications/    # Notification components (NotificationsInbox, web/native)
 ├── screens/
 │   ├── auth/         # Login, Signup, ResetPassword, VerifyEmail
 │   ├── private/      # Authenticated screens (dashboard, settings, todos, etc.)

@@ -107,9 +107,10 @@ const OPTIONAL_VARS: EnvVar[] = [
   { name: "NEXT_PUBLIC_POSTHOG_KEY", required: false, description: "PostHog API key (web + API)" },
   { name: "EXPO_PUBLIC_POSTHOG_KEY", required: false, description: "PostHog API key (mobile)" },
 
-  // Push Notifications (Novu + Expo Push)
-  { name: "NOVU_SECRET_KEY", required: false, description: "Novu secret key" },
-  { name: "NOVU_APP_ID", required: false, description: "Novu app ID" },
+  // Push Notifications (web push via VAPID + Expo Push for mobile)
+  { name: "VAPID_PUBLIC_KEY", required: false, description: "VAPID public key for web push" },
+  { name: "VAPID_PRIVATE_KEY", required: false, description: "VAPID private key for web push" },
+  { name: "EXPO_ACCESS_TOKEN", required: false, description: "Expo access token for mobile push" },
 
   // Subscriptions
   { name: "NEXT_PUBLIC_REVENUECAT_API_KEY", required: false, description: "RevenueCat web key" },
@@ -229,8 +230,8 @@ function main() {
       vars: ["NEXT_PUBLIC_POSTHOG_KEY", "EXPO_PUBLIC_POSTHOG_KEY"],
       enabled: false,
     },
-    "Push Notifications": {
-      vars: ["NOVU_SECRET_KEY", "NOVU_APP_ID"],
+    "Push Notifications (web push / Expo)": {
+      vars: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"],
       enabled: false,
     },
     "Subscriptions (Web)": {

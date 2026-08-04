@@ -35,7 +35,7 @@ export interface AuthenticatedLayoutProps {
   signOut?: () => Promise<unknown>;
   /**
    * Custom notification component for platform-specific implementations.
-   * Web: Pass NovuInbox from @novu/nextjs
+   * Web: Pass NotificationsInbox from @app/ui/notifications-web
    * Mobile: Pass native notification component
    */
   NotificationComponent?: React.ComponentType<{ bellSize?: "sm" | "md" | "lg" }>;

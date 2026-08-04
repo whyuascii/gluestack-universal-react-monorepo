@@ -1,7 +1,7 @@
 import { eq, and, isNull, desc, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { notifications } from "../../schema/tables";
 import type { InsertNotification, NotificationResponse } from "../../dto";
+import { notifications } from "../../schema/tables";
 
 // Database row type (data is unknown from Drizzle)
 type NotificationRow = {

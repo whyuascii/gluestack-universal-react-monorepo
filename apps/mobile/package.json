@@ -42,7 +42,6 @@
     "doctor": "npx expo-doctor"
   },
   "dependencies": {
-    "@novu/react-native": "^3.13.0",
     "@app/ads": "workspace:*",
     "@app/analytics": "workspace:*",
     "@app/auth": "workspace:*",

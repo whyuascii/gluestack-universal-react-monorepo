@@ -12,7 +12,7 @@
 
 import { useSession } from "@app/auth";
 import { PrivateSidebar, ROUTES, useLogout, InactivityLogoutProvider } from "@app/ui";
-import { NovuNotifications } from "@app/ui/notifications-web";
+import { NotificationsInbox } from "@app/ui/notifications-web";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -55,7 +55,7 @@ export default function PrivateLayout({ children }: { children: React.ReactNode 
       <PrivateSidebar
         session={session}
         isLoggingOut={isLoggingOut}
-        NotificationComponent={NovuNotifications}
+        NotificationComponent={NotificationsInbox}
         onNavigateToDashboard={() => router.push(ROUTES.DASHBOARD.web)}
         onNavigateToTodos={() => router.push(ROUTES.TODOS.web)}
         onNavigateToGroup={() => router.push(ROUTES.GROUP.web)}

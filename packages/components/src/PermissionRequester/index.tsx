@@ -26,13 +26,13 @@
  * ```
  */
 
+import { Camera, MapPin, Bell, Image, Users, Mic, Settings } from "lucide-react-native";
 import React, { useEffect, useState, useCallback } from "react";
 import { View, Platform, Linking, Alert } from "react-native";
-import { Text } from "../text";
 import { Button, ButtonText, ButtonIcon } from "../button";
-import { VStack } from "../vstack";
 import { Icon } from "../icon";
-import { Camera, MapPin, Bell, Image, Users, Mic, Settings } from "lucide-react-native";
+import { Text } from "../text";
+import { VStack } from "../vstack";
 
 /**
  * Supported permission types

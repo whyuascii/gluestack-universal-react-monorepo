@@ -5,6 +5,38 @@
  * Requires auth middleware.
  */
 import {
+  billingContract,
+  SubscriptionTierSchema,
+  SubscriptionStatusSchema,
+  SubscriptionProviderSchema,
+  SubscriptionFeaturesSchema,
+  ActiveSubscriptionSchema,
+  TenantEntitlementsSchema,
+  type SubscriptionTier,
+  type SubscriptionStatusType,
+  type SubscriptionProviderType,
+  type SubscriptionFeatures,
+  type TenantEntitlements,
+  type BillingContract,
+} from "./billing";
+import {
+  featuresContract,
+  todosContract,
+  dashboardContract,
+  TodoSchema,
+  DashboardStatsSchema,
+  IntegrationStatusSchema,
+  TestResultSchema,
+  type TodoResponse,
+  type FeaturesContract,
+} from "./features";
+import {
+  notificationsContract,
+  NotificationSchema,
+  type NotificationResponse,
+  type NotificationsContract,
+} from "./notifications";
+import {
   userContract,
   meContract,
   settingsContract,
@@ -44,7 +76,6 @@ import {
   type AliasInput,
   type UserContract,
 } from "./user";
-
 import {
   workspaceContract,
   tenantsContract,
@@ -54,41 +85,6 @@ import {
   InviteDetailsSchema,
   type WorkspaceContract,
 } from "./workspace";
-
-import {
-  featuresContract,
-  todosContract,
-  dashboardContract,
-  TodoSchema,
-  DashboardStatsSchema,
-  IntegrationStatusSchema,
-  TestResultSchema,
-  type TodoResponse,
-  type FeaturesContract,
-} from "./features";
-
-import {
-  notificationsContract,
-  NotificationSchema,
-  type NotificationResponse,
-  type NotificationsContract,
-} from "./notifications";
-
-import {
-  billingContract,
-  SubscriptionTierSchema,
-  SubscriptionStatusSchema,
-  SubscriptionProviderSchema,
-  SubscriptionFeaturesSchema,
-  ActiveSubscriptionSchema,
-  TenantEntitlementsSchema,
-  type SubscriptionTier,
-  type SubscriptionStatusType,
-  type SubscriptionProviderType,
-  type SubscriptionFeatures,
-  type TenantEntitlements,
-  type BillingContract,
-} from "./billing";
 
 // Re-export all
 export {

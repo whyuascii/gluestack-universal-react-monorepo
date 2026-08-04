@@ -1,0 +1,14 @@
+# gitleaks configuration
+#
+# Extends the built-in default ruleset (the default rules are good; we only
+# add a small allowlist). See https://github.com/gitleaks/gitleaks
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist for template placeholders and example env files"
+# Example env files ship placeholder values, not real secrets.
+paths = [
+  '''\.env\.example$''',
+  '''(^|/)\.env\.example$''',
+]

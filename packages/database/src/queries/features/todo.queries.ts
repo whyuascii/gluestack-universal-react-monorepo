@@ -1,7 +1,7 @@
 import { eq, and, desc, isNull } from "drizzle-orm";
 import { db } from "../../db";
-import { todos } from "../../schema/tables";
 import type { Todo, InsertTodo, UpdateTodo } from "../../dto";
+import { todos } from "../../schema/tables";
 
 export const TodoQueries = {
   /**

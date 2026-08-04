@@ -7,6 +7,46 @@
 
 // Metrics
 import {
+  auditContract,
+  AuditLogEntrySchema,
+  type AuditLogEntry,
+  type AuditContract,
+} from "./audit";
+import {
+  debugContract,
+  WebhookEventSchema,
+  WebhookEventDetailSchema,
+  ServiceStatusSchema,
+  QueueStatusSchema,
+  SystemStatusSchema,
+  type WebhookEvent,
+  type WebhookEventDetail,
+  type SystemStatus,
+  type DebugContract,
+} from "./debug";
+import {
+  flagsContract,
+  AdminFlagSchema,
+  type AdminFlagResponse,
+  type FlagsContract,
+} from "./flags";
+import {
+  identityContract,
+  AdminUserSchema,
+  AdminRoleSchema,
+  AdminMeSchema,
+  type AdminUserResponse,
+  type AdminRoleResponse,
+  type AdminMeResponse,
+  type IdentityContract,
+} from "./identity";
+import {
+  impersonationContract,
+  ImpersonationSessionSchema,
+  type ImpersonationSession,
+  type ImpersonationContract,
+} from "./impersonation";
+import {
   metricsContract,
   MetricsOverviewSchema,
   FeatureUsageSchema,
@@ -24,16 +64,6 @@ import {
 } from "./metrics";
 
 // Identity
-import {
-  identityContract,
-  AdminUserSchema,
-  AdminRoleSchema,
-  AdminMeSchema,
-  type AdminUserResponse,
-  type AdminRoleResponse,
-  type AdminMeResponse,
-  type IdentityContract,
-} from "./identity";
 
 // Tenants
 import {
@@ -62,42 +92,12 @@ import {
 } from "./users";
 
 // Flags
-import {
-  flagsContract,
-  AdminFlagSchema,
-  type AdminFlagResponse,
-  type FlagsContract,
-} from "./flags";
 
 // Impersonation
-import {
-  impersonationContract,
-  ImpersonationSessionSchema,
-  type ImpersonationSession,
-  type ImpersonationContract,
-} from "./impersonation";
 
 // Debug
-import {
-  debugContract,
-  WebhookEventSchema,
-  WebhookEventDetailSchema,
-  ServiceStatusSchema,
-  QueueStatusSchema,
-  SystemStatusSchema,
-  type WebhookEvent,
-  type WebhookEventDetail,
-  type SystemStatus,
-  type DebugContract,
-} from "./debug";
 
 // Audit
-import {
-  auditContract,
-  AuditLogEntrySchema,
-  type AuditLogEntry,
-  type AuditContract,
-} from "./audit";
 
 // =============================================================================
 // Re-exports
