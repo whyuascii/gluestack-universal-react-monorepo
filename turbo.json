@@ -74,7 +74,7 @@
       "outputs": [".next/**", "!.next/cache/**", ".vinxi/**", ".output/**", "dist/**"]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^build"]
     },
     "lint": {
       "dependsOn": ["^lint"]
