@@ -6,6 +6,7 @@
  * APIs, no heavy providers.
  */
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { ArrowRight, Home } from "@/components/marketing/icons";
 
@@ -61,13 +62,13 @@ export default function Error({
           >
             Try again
           </button>
-          <a
+          <Link
             href="/"
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-outline-200 bg-surface px-6 py-3 font-semibold text-content-emphasis no-underline transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 sm:w-auto"
           >
             <Home size={18} />
             Back to home
-          </a>
+          </Link>
           <a
             href="/contact"
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold text-content-link no-underline transition-colors duration-fast hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 sm:w-auto"

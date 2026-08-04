@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowRight, Home } from "@/components/marketing/icons";
 
 /**
@@ -32,20 +33,20 @@ export default function NotFound() {
         </div>
 
         <div className="flex w-full flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <a
+          <Link
             href="/"
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3 font-semibold text-content-inverse no-underline transition-colors duration-fast hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 sm:w-auto"
           >
             <Home size={18} />
             Back to home
-          </a>
-          <a
+          </Link>
+          <Link
             href="/contact"
             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-outline-200 bg-surface px-6 py-3 font-semibold text-content-emphasis no-underline transition-colors duration-fast hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2 sm:w-auto"
           >
             Contact support
             <ArrowRight size={18} />
-          </a>
+          </Link>
         </div>
       </div>
     </div>
