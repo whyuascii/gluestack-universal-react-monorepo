@@ -166,6 +166,13 @@ jobs:
       - name: Run quick lint
         run: pnpm lint
 
+      # Build the workspace packages first: cross-package types resolve from each
+      # package's built dist/*.d.ts (e.g. core-contract imports @app/config), so a
+      # bare `pnpm typecheck` on a clean checkout fails with "Cannot find module
+      # @app/config". The main CI Type Check job builds first for the same reason.
+      - name: Build packages
+        run: pnpm exec turbo run build --filter="./packages/*"
+
       - name: Run type check
         run: pnpm typecheck
 
