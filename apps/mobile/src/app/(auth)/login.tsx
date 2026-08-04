@@ -175,7 +175,12 @@ export default function Login() {
     <SimpleLogin
       onNavigateToSignup={() => router.push(ROUTES.SIGNUP.mobile as Href)}
       onLoginSuccess={handleLoginSuccess}
-      signIn={({ email, password }) => signIn.email({ email, password })}
+      signIn={async ({ email, password }) => {
+        // better-auth >=1.6 returns { data, error }; map to the { error } shape
+        // the shared login screen expects.
+        const res = await signIn.email({ email, password });
+        return { error: res.error ? { message: res.error.message } : undefined };
+      }}
     />
   );
 
