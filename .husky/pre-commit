@@ -1,1 +1,18 @@
+# Secret scanning — block commits that introduce secrets into staged changes.
+# CI (.github/workflows/security.yml) is the hard backstop; this is fast local
+# feedback. If gitleaks isn't installed we warn and continue (CI still scans).
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks protect --staged --redact --config .gitleaks.toml; then
+    echo ""
+    echo "❌ gitleaks found a potential secret in your staged changes — commit blocked."
+    echo "   Review the finding above. If it's a false positive, add an allowlist"
+    echo "   entry to .gitleaks.toml (see its [allowlist] section)."
+    exit 1
+  fi
+else
+  echo "⚠️  gitleaks not installed — skipping local secret scan (CI will still scan)."
+  echo "   Install it for pre-commit protection: brew install gitleaks"
+  echo "   (or see https://github.com/gitleaks/gitleaks#installing)"
+fi
+
 pnpm lint-staged

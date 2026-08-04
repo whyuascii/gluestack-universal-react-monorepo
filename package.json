@@ -34,6 +34,7 @@
     "clean": "turbo clean",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "scan:secrets": "gitleaks detect --config .gitleaks.toml --redact --verbose",
     "prepare": "husky",
     "env:check": "npx tsx scripts/validate-env.ts",
     "db:migrate": "pnpm --filter database db:migrate",
