@@ -126,7 +126,11 @@ export function createAuthConfig() {
 
   // Custom trustedOrigins function to handle mobile apps (no Origin header)
   // Must return string[] - include "null" to allow requests without origin
-  const trustedOrigins = (request: Request): string[] => {
+  const trustedOrigins = (request?: Request): string[] => {
+    // Better Auth (>=1.6) may invoke this without a request context; fall back to
+    // the configured allowlist when there's nothing to inspect.
+    if (!request) return trustedOriginsList;
+
     const userAgent = request.headers.get("user-agent") || "";
     const origin = request.headers.get("origin");
 
