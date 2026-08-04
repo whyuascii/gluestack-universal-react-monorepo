@@ -57,8 +57,13 @@ jobs:
     steps:
       - name: Decide targets
         id: decide
+        env:
+          # Pass the workflow input via env (never interpolate ${{ }} straight into
+          # the shell — that is a script-injection vector; see semgrep
+          # run-shell-injection).
+          TARGET_INPUT: ${{ github.event.inputs.target }}
         run: |
-          TARGET="${{ github.event.inputs.target }}"
+          TARGET="$TARGET_INPUT"
           # Tag pushes (no manual input) build both images.
           if [ -z "$TARGET" ]; then
             TARGET="both"

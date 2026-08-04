@@ -86,9 +86,13 @@ jobs:
           requireScope: false
 
       - name: Check for merge conflicts
+        env:
+          # Pass the base ref via env (never interpolate ${{ }} straight into the
+          # shell — script-injection vector; see semgrep run-shell-injection).
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch origin ${{ github.base_ref }}
-          if git merge-tree $(git merge-base HEAD origin/${{ github.base_ref }}) HEAD origin/${{ github.base_ref }} | grep -q '<<<<<<<'; then
+          git fetch origin "$BASE_REF"
+          if git merge-tree "$(git merge-base HEAD "origin/$BASE_REF")" HEAD "origin/$BASE_REF" | grep -q '<<<<<<<'; then
             echo "Merge conflicts detected!"
             exit 1
           fi
@@ -195,7 +199,10 @@ jobs:
 
       - name: Build web app
         if: needs.changes.outputs.web == 'true'
-        run: pnpm --filter web build
+        # Build via turbo so @app/web's workspace deps (@app/ui, @app/components, …)
+        # are built first — a bare `pnpm --filter web build` skips them and fails
+        # with "Can't resolve '@app/ui'".
+        run: pnpm exec turbo run build --filter=@app/web
         env:
           # Dummy values for build-time config (actual values loaded at runtime)
           NEXT_PUBLIC_REVENUECAT_API_KEY: "dummy-key-for-ci-build"
